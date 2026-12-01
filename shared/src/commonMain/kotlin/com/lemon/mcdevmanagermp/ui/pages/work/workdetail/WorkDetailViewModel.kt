@@ -93,6 +93,7 @@ class WorkDetailViewModel :
                 copy(
                     prerequisiteItemId = action.option.id,
                     prerequisiteItemName = action.option.name,
+                    prerequisiteSelectionChanged = true,
                     prereqSearchResults = emptyList(),
                     isSearchingPrereq = false
                 )
@@ -102,6 +103,7 @@ class WorkDetailViewModel :
                 copy(
                     prerequisiteItemId = "",
                     prerequisiteItemName = "",
+                    prerequisiteSelectionChanged = true,
                     prereqSearchResults = emptyList()
                 )
             }
@@ -314,8 +316,9 @@ class WorkDetailViewModel :
                                 isOriginal = d.isOriginal,
                                 tags = d.tags.map { it.name }.filter { it.isNotEmpty() },
                                 // PE 前置模组：prerequisite_items → {item_id, item_name}（单选，取首项）
-                                prerequisiteItemId = parsePrerequisiteItemId(d.prerequisiteItems),
+                                prerequisiteItemId = parsePrerequisiteItemId(d.prerequisiteItems, d.prerequisiteItemIds),
                                 prerequisiteItemName = parsePrerequisiteItemName(d.prerequisiteItems),
+                                prerequisiteSelectionChanged = false,
                                 activityDesc = d.activityDesc,
                                 isRelatedMod = d.dlcInfo.dlcSwitch,
                                 relatedIsMaster = d.dlcInfo.dlcType != ResourceDetailDlcInfo.DlcType.SLAVE.type,
@@ -1404,17 +1407,22 @@ internal fun validateLobbySettings(state: WorkDetailState): String? {
 }
 
 /**
- * 从详情 `prerequisiteItems`（List<JsonElement>，元素形如 `{item_id, item_name}`）取首项 item_id。
- * 结构不存在或异常时返回空串。
+ * 优先读取带名称的前置模组详情，兼容只提供前置 ID 的作品。
  */
-internal fun parsePrerequisiteItemId(items: List<JsonElement>): String =
-    items.firstOrNull()?.let { (it as? JsonObject)?.get("item_id")?.jsonPrimitive?.contentOrNull }
-        .orEmpty()
+internal fun parsePrerequisiteItemId(items: List<JsonElement>, ids: List<JsonElement> = emptyList()): String {
+    val itemId = ((items.firstOrNull() as? JsonObject)?.get("item_id") as? JsonPrimitive)?.contentOrNull
+    return itemId?.takeIf { it.isNotBlank() }
+        ?: (ids.firstOrNull() as? JsonPrimitive)?.contentOrNull.orEmpty()
+}
 
 /** 见 [parsePrerequisiteItemId]。 */
 internal fun parsePrerequisiteItemName(items: List<JsonElement>): String =
-    items.firstOrNull()?.let { (it as? JsonObject)?.get("item_name")?.jsonPrimitive?.contentOrNull }
-        .orEmpty()
+    ((items.firstOrNull() as? JsonObject)?.get("item_name") as? JsonPrimitive)?.contentOrNull.orEmpty()
+
+/** 编辑态 → 请求体的 `prerequisite_item_ids`（单选，元素为前置模组 item_id 字符串）。 */
+internal fun WorkDetailState.prerequisiteItemIds(): List<JsonElement> =
+    prerequisiteItemId.takeIf { it.isNotEmpty() }
+        ?.let { listOf(JsonPrimitive(it)) } ?: emptyList()
 
 /**
  * 编辑态 → 请求体的 `prerequisite_items`（元素 `{item_id, item_name}`）。
@@ -1467,8 +1475,7 @@ internal fun buildWorkCreatePayload(s: WorkDetailState, isCheckApply: Boolean): 
         ) s.lobbyReconnectTime else 0,
         updateSummary = s.peUpdateSummary,
         tag = s.tags.map { ResourceDetailTag(name = it) },
-        prerequisiteItemIds = s.prerequisiteItemId.takeIf { it.isNotEmpty() }
-            ?.let { listOf(JsonPrimitive(it)) } ?: emptyList(),
+        prerequisiteItemIds = s.prerequisiteItemIds(),
         prerequisiteItems = s.prerequisiteItems(),
         isOriginal = s.isOriginal,
         isDomainServerItem = if (s.joinShantou) 1 else 0,
@@ -1553,7 +1560,8 @@ internal fun buildUpdatePayload(
     modSecondType = s.peResourceModSecondType,
     modVersion = s.peModVersion,
     labelTypeList = s.peRecommendTags,
-    prerequisiteItems = s.prerequisiteItems(),
+    prerequisiteItemIds = if (s.prerequisiteSelectionChanged) s.prerequisiteItemIds() else d.prerequisiteItemIds,
+    prerequisiteItems = if (s.prerequisiteSelectionChanged) s.prerequisiteItems() else d.prerequisiteItems,
     peIsAddPlayPlan = false,
     mountCallEnabled = s.peMountCallEnabled,
     weakOffline = s.peWeakOffline,
