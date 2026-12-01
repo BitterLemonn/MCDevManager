@@ -20,6 +20,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -70,8 +71,9 @@ class EcoFeeReverseTest {
         // 结算单收益 = 预估总收益 + 畅玩计划收益，剔除畅玩计划后应反推回预估费率
         val playPlan = 12.34
         val s = settlement(income = (profit.totalProfit + playPlan).toString(), playPlanIncome = playPlan.toString())
-        assertEquals(profit.totalProfit, s.reverseInputIncome, 1e-9)
-        assertClose(ECO_FEE_RATE, profit.reverseEcoFeeRate(s.reverseInputIncome))
+        val reverseIncome = assertNotNull(s.reverseInputIncome)
+        assertEquals(profit.totalProfit, reverseIncome, 1e-9)
+        assertClose(ECO_FEE_RATE, profit.reverseEcoFeeRate(reverseIncome))
     }
 
     @Test

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -16,7 +17,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewModelScope
 import com.lemon.mcdevmanagermp.data.repository.isEcoFeeReverseSupported
+import com.lemon.mcdevmanagermp.data.repository.reverseInputIncome
 import com.lemon.mcdevmanagermp.domain.main.profitMonthWindow
 import com.lemon.mcdevmanagermp.platform.BackHandler
 import com.lemon.mcdevmanagermp.platform.copyTextToClipboard
@@ -34,6 +37,7 @@ import com.lemon.mcdevmanagermp.utils.ActualModuleIncomeSummary
 import com.lemon.mcdevmanagermp.utils.ECO_FEE_RATE
 import com.lemon.mcdevmanagermp.utils.computeActualModuleSummary
 import com.lemon.mcdevmanagermp.utils.toModuleIncomeDetails
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -52,15 +56,11 @@ fun IncomeDetailPage(initialMonthOffset: Int = 0, onBack: () -> Unit) {
     val initialMonth = remember(initialMonthOffset, monthWindow) {
         monthWindow.current.shift(initialMonthOffset)
     }
-    val initialData = remember(initialMonthOffset) {
-        when (initialMonthOffset) {
-            -1 -> MainViewModel.cachedLastMonthProfitData
-            1 -> MainViewModel.cachedNextMonthProfitData
-            else -> MainViewModel.cachedProfitData
-        }
-    }
     val viewModel = remember(initialMonth) {
-        IncomeDetailViewModel(initialMonth, initialData, MainViewModel.cachedUserInfo)
+        IncomeDetailViewModel(initialMonth, MainViewModel.cachedProfitFor(initialMonth))
+    }
+    DisposableEffect(viewModel) {
+        onDispose { viewModel.viewModelScope.cancel() }
     }
     val state by viewModel.state.collectAsState()
     val maxSelectableMonth = if (monthWindow.showNextMonth) {
@@ -74,26 +74,27 @@ fun IncomeDetailPage(initialMonthOffset: Int = 0, onBack: () -> Unit) {
     }
     val actualSummary = remember(
         state.selectedMonth,
-        state.profitData,
+        state.ecoFeeProfitData,
         state.settlement,
         state.isLoading,
-        state.errorMessage
+        state.errorMessage,
+        state.needsEcoFeeReview
     ) {
-        if (!isEcoFeeReverseSupported(state.selectedMonth)) return@remember null
+        if (!isEcoFeeReverseSupported(state.selectedMonth) || state.needsEcoFeeReview) return@remember null
         val settlement = state.settlement ?: return@remember null
-        if (state.isLoading || state.errorMessage != null) return@remember null
-        state.profitData.computeActualModuleSummary(
+        if (state.isLoading || state.errorMessage != null || settlement.reverseInputIncome == null) return@remember null
+        state.ecoFeeProfitData.computeActualModuleSummary(
             settlementIncome = settlement.income.toDoubleOrNull() ?: return@remember null,
-            playPlanIncome = settlement.playPlanIncome.toDoubleOrNull() ?: 0.0,
+            playPlanIncome = settlement.playPlanIncome.toDoubleOrNull() ?: return@remember null,
             settlementNetIncome = settlement.monthlyNetIncome.toDoubleOrNull() ?: 0.0
         )
     }
-    val sortedModules = remember(state.profitData, actualSummary) {
-        val rate = actualSummary?.actualEcoFeeRate ?: ECO_FEE_RATE
-        state.profitData.toModuleIncomeDetails(rate)
+    val sortedModules = remember(estimatedModules, state.ecoFeeProfitData, actualSummary) {
+        if (actualSummary == null) estimatedModules
+        else state.ecoFeeProfitData.toModuleIncomeDetails(actualSummary.actualEcoFeeRate)
     }
     val ratedMonthKeys = remember(state.ecoFeeHistory) {
-        state.ecoFeeHistory.mapTo(mutableSetOf()) { it.dataMonth }
+        state.ecoFeeHistory.filterNot { it.needsReview }.mapTo(mutableSetOf()) { it.dataMonth }
     }
 
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()

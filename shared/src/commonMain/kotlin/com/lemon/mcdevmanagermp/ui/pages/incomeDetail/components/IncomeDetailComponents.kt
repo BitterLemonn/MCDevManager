@@ -71,7 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.lemon.mcdevmanagermp.data.db.entity.EcoFeeRecordEntity
+import com.lemon.mcdevmanagermp.data.db.dao.EcoFeeRating
 import com.lemon.mcdevmanagermp.data.repository.isEcoFeeReverseSupported
 import com.lemon.mcdevmanagermp.data.repository.monthKey
 import com.lemon.mcdevmanagermp.data.repository.parseMonthKey
@@ -558,6 +558,7 @@ internal fun EcoFeeReverseCard(
     settlement: IncomeVO?,
     isSettlementLoading: Boolean,
     settlementError: String?,
+    needsReview: Boolean,
     dataReady: Boolean,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
@@ -566,7 +567,7 @@ internal fun EcoFeeReverseCard(
     val isSupportedMonth = isEcoFeeReverseSupported(selectedMonth)
     val ecoFeeRate = remember(selectedMonth, profitData, settlement, dataReady) {
         if (!isSupportedMonth || !dataReady || !profitData.isFlowComplete || settlement == null) null
-        else profitData.reverseEcoFeeRate(settlement.reverseInputIncome)
+        else settlement.reverseInputIncome?.let { profitData.reverseEcoFeeRate(it) }
     }
 
     Card(
@@ -603,6 +604,16 @@ internal fun EcoFeeReverseCard(
                 return@Card
             }
 
+            if (needsReview) {
+                InlineToneBox(
+                    message = "历史生态费率待复核",
+                    tone = FinanceBadgeTone.TERTIARY,
+                    isAlert = true,
+                    actionText = "重试",
+                    onAction = onRetry
+                )
+                return@Card
+            }
             if (!dataReady) return@Card
 
             when {
@@ -899,15 +910,16 @@ private fun InlineInfoBox(message: String) {
  */
 @Composable
 internal fun EcoFeeHistoryCard(
-    history: List<EcoFeeRecordEntity>,
+    history: List<EcoFeeRating>,
     selectedMonth: ProfitMonth,
     onSelectMonth: (ProfitMonth) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
     val selectedKey = remember(selectedMonth) { monthKey(selectedMonth) }
-    val avgRate = remember(history) {
-        val rates = history.mapNotNull { it.ecoFeeRate }
+    val confirmed = remember(history) { history.filterNot { it.needsReview } }
+    val avgRate = remember(confirmed) {
+        val rates = confirmed.mapNotNull { it.ecoFeeRate }
         if (rates.isEmpty()) null else rates.average()
     }
 
@@ -956,14 +968,14 @@ internal fun EcoFeeHistoryCard(
                 InlineInfoBox("暂无记录，结算单出账后浏览对应月份将自动反推并保存")
             } else {
                 // 最近最多 8 个月的趋势柱状图（按时间正序）
-                val chartRecords = remember(history) {
-                    history.take(8).reversed()
+                if (confirmed.isNotEmpty()) {
+                    val chartRecords = remember(confirmed) { confirmed.take(8).reversed() }
+                    EcoFeeTrendChart(
+                        records = chartRecords,
+                        selectedKey = selectedKey,
+                        onSelectMonth = onSelectMonth
+                    )
                 }
-                EcoFeeTrendChart(
-                    records = chartRecords,
-                    selectedKey = selectedKey,
-                    onSelectMonth = onSelectMonth
-                )
 
                 // 历史明细列表（支持点击跳转）
                 Column(
@@ -1032,7 +1044,7 @@ internal fun EcoFeeHistoryCard(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                record.ecoFeeAmount?.let { feeAmount ->
+                                record.ecoFeeAmount?.takeUnless { record.needsReview }?.let { feeAmount ->
                                     Text(
                                         text = feeAmount.formatCurrency(),
                                         style = MaterialTheme.typography.bodySmall.tabularNumbers(),
@@ -1040,11 +1052,12 @@ internal fun EcoFeeHistoryCard(
                                     )
                                 }
                                 Text(
-                                    text = "${(rate * 100).formatDecimal(2)}%",
+                                    text = if (record.needsReview) "待复核" else "${(rate * 100).formatDecimal(2)}%",
                                     style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
                                     fontWeight = FontWeight.Bold,
                                     color = when {
                                         isCurrent -> colors.onSecondaryContainer
+                                        record.needsReview -> colors.tertiary
                                         rate > ECO_FEE_RATE -> colors.tertiary
                                         else -> colors.primary
                                     }
@@ -1063,7 +1076,7 @@ internal fun EcoFeeHistoryCard(
  */
 @Composable
 private fun EcoFeeTrendChart(
-    records: List<EcoFeeRecordEntity>,
+    records: List<EcoFeeRating>,
     selectedKey: String,
     onSelectMonth: (ProfitMonth) -> Unit
 ) {
