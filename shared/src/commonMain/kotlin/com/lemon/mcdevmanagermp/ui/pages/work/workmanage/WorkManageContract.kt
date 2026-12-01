@@ -132,6 +132,8 @@ data class WorkManageState(
     val performingMessage: String = "",
     val items: List<ResourceData> = emptyList(),
     val archivedItemIds: Set<String> = emptySet(),
+    val isArchiveReady: Boolean = false,
+    val isArchiveWriting: Boolean = false,
     val scope: WorkManageScope = WorkManageScope.ACTIVE,
     val statusFilter: WorkStatusFilter = WorkStatusFilter.ALL,
     val searchQuery: String = "",
@@ -139,13 +141,18 @@ data class WorkManageState(
     val feedbackItemName: String = ""
 ) : IUiState {
 
+    val canModifyArchive: Boolean get() = isArchiveReady && !isArchiveWriting
+    val canAddArchive: Boolean get() = canModifyArchive && items.any { !isArchived(it.itemId) }
+
+    fun isArchived(itemId: String): Boolean = itemId.trim() in archivedItemIds
+
     /** 当前未归档的作品列表 */
     val activeItems: List<ResourceData>
-        get() = items.filterNot { it.itemId in archivedItemIds }
+        get() = items.filterNot { isArchived(it.itemId) }
 
     /** 当前已归档的作品列表 */
     val archivedItems: List<ResourceData>
-        get() = items.filter { it.itemId in archivedItemIds }
+        get() = items.filter { isArchived(it.itemId) }
 
     /** 当前视图作用域下的作品全集 */
     val scopedItems: List<ResourceData>

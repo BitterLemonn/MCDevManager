@@ -97,7 +97,7 @@ internal fun WorkManageExpandedLayout(
         WorkManageTopBar(
             collapseFraction = 0f,
             isRefreshing = state.isLoading || state.isRefreshing,
-            canAddArchive = summary.activeCount > 0,
+            canAddArchive = state.canAddArchive,
             onBack = onBack,
             onAddWork = onAddWork,
             onOpenAddArchive = onOpenAddArchive,
@@ -167,7 +167,7 @@ internal fun WorkManageExpandedLayout(
                             style = MaterialTheme.typography.labelSmall.tabularNumbers(),
                             color = colors.onPrimaryContainer.copy(alpha = 0.76f)
                         )
-                        if (summary.activeCount > 0) {
+                        if (state.canAddArchive) {
                             HeroArchiveActionChip(onClick = onOpenAddArchive)
                         }
                     }
@@ -232,7 +232,7 @@ internal fun WorkManageExpandedLayout(
 
                 if (isArchivedScope) {
                     ArchiveInfoBanner(
-                        canAddArchive = summary.activeCount > 0,
+                        canAddArchive = state.canAddArchive,
                         onOpenAddArchive = onOpenAddArchive
                     )
                 }
@@ -332,7 +332,8 @@ internal fun WorkManageExpandedLayout(
                             items(filteredItems, key = { it.itemId }) { item ->
                                 WorkManageCard(
                                     item = item,
-                                    isArchived = item.itemId in state.archivedItemIds,
+                                    isArchived = state.isArchived(item.itemId),
+                                    canModifyArchive = state.canModifyArchive,
                                     onActionClick = { action -> onCardAction(item, action) },
                                     onToggleArchive = { onToggleArchive(item) }
                                 )

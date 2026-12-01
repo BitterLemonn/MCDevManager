@@ -197,7 +197,7 @@ internal fun WorkManageOverviewCard(
                     }
                 }
 
-                if (summary.activeCount > 0) {
+                if (state.canAddArchive) {
                     Spacer(Modifier.width(12.dp))
                     HeroArchiveActionChip(
                         onClick = onOpenAddArchive
@@ -703,7 +703,7 @@ internal fun WorkManageControlBar(
         )
         if (state.scope == WorkManageScope.ARCHIVED) {
             ArchiveInfoBanner(
-                canAddArchive = state.summary.activeCount > 0,
+                canAddArchive = state.canAddArchive,
                 onOpenAddArchive = onOpenAddArchive
             )
         }
@@ -891,7 +891,7 @@ internal fun WorkManageEmptyStateCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant
                     )
-                    if (state.summary.activeCount > 0) {
+                    if (state.canAddArchive) {
                         Spacer(Modifier.height(2.dp))
                         Button(
                             onClick = onOpenAddArchive,

@@ -1,6 +1,7 @@
 package com.lemon.mcdevmanagermp.ui.pages.work.workmanage
 
 import androidx.lifecycle.viewModelScope
+import com.lemon.mcdevmanagermp.data.common.AccountSession
 import com.lemon.mcdevmanagermp.data.common.AppContext
 import com.lemon.mcdevmanagermp.data.common.NetworkState
 import com.lemon.mcdevmanagermp.data.consts.enums.PriceRankEnum
@@ -16,16 +17,58 @@ import com.lemon.mcdevmanagermp.data.vo.netease.work.ReviewFeedbackVO
 import com.lemon.mcdevmanagermp.domain.resource.GetResourceListUseCase
 import com.lemon.mcdevmanagermp.domain.work.WorkManageUseCase
 import com.lemon.mcdevmanagermp.ui.base.BaseViewModel
+import com.lemon.mcdevmanagermp.utils.Logger
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 
 class WorkManageViewModel(
-    private val archivedWorkRepository: ArchivedWorkRepository = ArchivedWorkRepositoryImpl.INSTANCE
-) : BaseViewModel<WorkManageState, WorkManageAction, WorkManageEffect>(WorkManageState()) {
-
-    private val workManageUseCase = WorkManageUseCase(
+    private val archivedWorkRepository: ArchivedWorkRepository = ArchivedWorkRepositoryImpl.INSTANCE,
+    private val workManageUseCase: WorkManageUseCase = WorkManageUseCase(
         getResourceListUseCase = GetResourceListUseCase(ResourceRepositoryImpl.INSTANCE),
         resourceRepository = ResourceRepositoryImpl.INSTANCE
     )
+) : BaseViewModel<WorkManageState, WorkManageAction, WorkManageEffect>(WorkManageState()) {
+    private var archiveAccount: AccountSession? = null
+    private var workListGeneration = AppContext.accountState.value.generation
+    private var hasRequestedWorks = false
+    private val retryArchiveRead = Channel<Unit>(Channel.CONFLATED)
+
+    init {
+        viewModelScope.launch {
+            AppContext.accountState
+                .map { it.generation to it.account }
+                .distinctUntilChanged()
+                .collectLatest { (generation, account) ->
+                    archiveAccount = account
+                    setState { copy(archivedItemIds = emptySet(), isArchiveReady = false) }
+                    if (generation != workListGeneration) {
+                        setState { copy(items = emptyList(), isLoading = false, isRefreshing = false) }
+                        if (account != null && hasRequestedWorks) loadWorks()
+                    }
+                    if (account == null) return@collectLatest
+
+                    archivedWorkRepository.observeArchivedItemIds(account.nickname.trim())
+                        .retryWhen { cause, _ ->
+                            Logger.e("读取归档失败", cause)
+                            setState { copy(isArchiveReady = false) }
+                            sendEffect(WorkManageEffect.ShowToast("读取归档失败，请刷新重试"))
+                            retryArchiveRead.receive()
+                            true
+                        }
+                        .collect { ids ->
+                            if (AppContext.currentAccount == account) {
+                                setState { copy(archivedItemIds = ids, isArchiveReady = true) }
+                            }
+                        }
+                }
+        }
+    }
 
     override fun dispatch(action: WorkManageAction) {
         when (action) {
@@ -38,9 +81,9 @@ class WorkManageViewModel(
                 copy(statusFilter = WorkStatusFilter.ALL, searchQuery = "")
             }
 
-            is WorkManageAction.ArchiveItem -> archiveItem(action.item)
-            is WorkManageAction.UnarchiveItem -> unarchiveItem(action.item)
-            is WorkManageAction.ArchiveItems -> archiveItems(action.itemIds)
+            is WorkManageAction.ArchiveItem -> updateArchive(setOf(action.item.itemId), true, action.item.itemName)
+            is WorkManageAction.UnarchiveItem -> updateArchive(setOf(action.item.itemId), false, action.item.itemName)
+            is WorkManageAction.ArchiveItems -> updateArchive(action.itemIds, true)
             is WorkManageAction.PerformAction -> performAction(action.item, action.action)
             is WorkManageAction.SubmitSelfTest -> submitSelfTest(action.item, action.passCheck)
             is WorkManageAction.AdjustPrice -> adjustPrice(action.item, action.newPrice)
@@ -49,8 +92,6 @@ class WorkManageViewModel(
             WorkManageAction.DismissFeedback -> dismissFeedback()
         }
     }
-
-    private fun resolveAccountKey(): String = AppContext.userInfo?.nickname?.trim().orEmpty()
 
     private fun selectScope(scope: WorkManageScope) {
         if (state.value.scope == scope) return
@@ -68,62 +109,32 @@ class WorkManageViewModel(
         }
     }
 
-    private fun loadWorks() {
-        if (state.value.isLoading) return
-        viewModelScope.launch {
-            setState { copy(isLoading = true) }
-            val archivedIds = loadArchivedIdsSafely()
-            when (val result = workManageUseCase.getWorkList()) {
-                is NetworkState.Success -> setState {
-                    copy(
-                        isLoading = false,
-                        isRefreshing = false,
-                        items = result.data ?: emptyList(),
-                        archivedItemIds = archivedIds
-                    )
-                }
-
-                is NetworkState.Error -> {
-                    setState {
-                        copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            archivedItemIds = archivedIds
-                        )
-                    }
-                    handleError(
-                        result,
-                        onNeedReLogin = { WorkManageEffect.NeedReLogin },
-                        onShowToast = { WorkManageEffect.ShowToast(it) }
-                    )
-                }
-            }
-        }
-    }
-
     private fun refreshWorks() {
-        if (state.value.isRefreshing) return
+        if (!state.value.isArchiveReady) retryArchiveRead.trySend(Unit)
+        loadWorks(refreshing = true)
+    }
+
+    private fun loadWorks(refreshing: Boolean = false) {
+        if (state.value.isLoading || state.value.isRefreshing) return
+        val generation = AppContext.accountState.value.generation
+        workListGeneration = generation
+        hasRequestedWorks = true
+        setState { copy(isLoading = !refreshing, isRefreshing = refreshing) }
         viewModelScope.launch {
-            setState { copy(isRefreshing = true) }
-            val archivedIds = loadArchivedIdsSafely()
-            when (val result = workManageUseCase.getWorkList()) {
+            val result = workManageUseCase.getWorkList()
+            ensureActive()
+            if (AppContext.accountState.value.generation != generation) return@launch
+            when (result) {
                 is NetworkState.Success -> setState {
                     copy(
                         isRefreshing = false,
                         isLoading = false,
-                        items = result.data ?: emptyList(),
-                        archivedItemIds = archivedIds
+                        items = result.data.orEmpty()
                     )
                 }
 
                 is NetworkState.Error -> {
-                    setState {
-                        copy(
-                            isRefreshing = false,
-                            isLoading = false,
-                            archivedItemIds = archivedIds
-                        )
-                    }
+                    setState { copy(isRefreshing = false, isLoading = false) }
                     handleError(
                         result,
                         onNeedReLogin = { WorkManageEffect.NeedReLogin },
@@ -134,51 +145,50 @@ class WorkManageViewModel(
         }
     }
 
-    private suspend fun loadArchivedIdsSafely(): Set<String> {
-        val accountKey = resolveAccountKey()
-        if (accountKey.isBlank()) return state.value.archivedItemIds
-        return runCatching {
-            archivedWorkRepository.getArchivedItemIds(accountKey)
-        }.getOrElse { state.value.archivedItemIds }
-    }
-
-    private fun archiveItem(item: ResourceData) {
-        val itemId = item.itemId.trim()
-        if (itemId.isEmpty()) return
-        if (itemId in state.value.archivedItemIds) return
-        setState { copy(archivedItemIds = archivedItemIds + itemId) }
-        val accountKey = resolveAccountKey()
-        viewModelScope.launch {
-            runCatching { archivedWorkRepository.archive(accountKey, itemId) }
-            val name = item.itemName.ifBlank { "未命名作品" }
-            sendEffect(WorkManageEffect.ShowToast("已归档《$name》"))
-        }
-    }
-
-    private fun unarchiveItem(item: ResourceData) {
-        val itemId = item.itemId.trim()
-        if (itemId.isEmpty()) return
-        if (itemId !in state.value.archivedItemIds) return
-        setState { copy(archivedItemIds = archivedItemIds - itemId) }
-        val accountKey = resolveAccountKey()
-        viewModelScope.launch {
-            runCatching { archivedWorkRepository.unarchive(accountKey, itemId) }
-            val name = item.itemName.ifBlank { "未命名作品" }
-            sendEffect(WorkManageEffect.ShowToast("已将《$name》移出归档"))
-        }
-    }
-
-    private fun archiveItems(itemIds: Set<String>) {
+    private fun updateArchive(itemIds: Set<String>, archived: Boolean, itemName: String? = null) {
+        val account = archiveAccount ?: return
+        val current = state.value
+        if (AppContext.currentAccount != account || !current.canModifyArchive) return
         val validIds = itemIds
             .map { it.trim() }
-            .filter { it.isNotEmpty() && it !in state.value.archivedItemIds }
+            .filter { it.isNotEmpty() && current.isArchived(it) != archived }
             .toSet()
         if (validIds.isEmpty()) return
-        setState { copy(archivedItemIds = archivedItemIds + validIds) }
-        val accountKey = resolveAccountKey()
+        val name = itemName?.ifBlank { "未命名作品" }
+        val message = when {
+            !archived -> "已将《$name》移出归档"
+            name != null -> "已归档《$name》"
+            else -> "已将 ${validIds.size} 个作品加入归档"
+        }
+        setState { copy(isArchiveWriting = true) }
         viewModelScope.launch {
-            runCatching { archivedWorkRepository.archiveAll(accountKey, validIds) }
-            sendEffect(WorkManageEffect.ShowToast("已将 ${validIds.size} 个作品加入归档"))
+            try {
+                writeArchive(account, validIds, archived, message)
+            } finally {
+                setState { copy(isArchiveWriting = false) }
+            }
+        }
+    }
+
+    private suspend fun writeArchive(
+        account: AccountSession,
+        itemIds: Set<String>,
+        archived: Boolean,
+        successMessage: String? = null
+    ) {
+        if (AppContext.currentAccount != account) return
+        try {
+            archivedWorkRepository.setArchived(account.nickname.trim(), itemIds, archived)
+            if (successMessage != null && AppContext.currentAccount == account) {
+                sendEffect(WorkManageEffect.ShowToast(successMessage))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.e("写入作品归档失败", e)
+            if (AppContext.currentAccount == account) {
+                sendEffect(WorkManageEffect.ShowToast("归档操作失败，请重试"))
+            }
         }
     }
 
@@ -196,6 +206,7 @@ class WorkManageViewModel(
             sendEffect(WorkManageEffect.ShowToast("仅草稿作品可删除"))
             return
         }
+        val account = AppContext.currentAccount
         viewModelScope.launch {
             setState { copy(isPerforming = true, performingMessage = "${action.label}中...") }
             val result = when (action) {
@@ -213,10 +224,8 @@ class WorkManageViewModel(
             setState { copy(isPerforming = false, performingMessage = "") }
             when (result) {
                 is NetworkState.Success -> {
-                    if (action == WorkItemActionEnum.DELETE && itemId in state.value.archivedItemIds) {
-                        val accountKey = resolveAccountKey()
-                        runCatching { archivedWorkRepository.unarchive(accountKey, itemId) }
-                        setState { copy(archivedItemIds = archivedItemIds - itemId) }
+                    if (action == WorkItemActionEnum.DELETE && account != null && state.value.isArchived(itemId)) {
+                        writeArchive(account, setOf(itemId.trim()), archived = false)
                     }
                     sendEffect(WorkManageEffect.ShowToast("已${action.label}"))
                     refreshWorks()

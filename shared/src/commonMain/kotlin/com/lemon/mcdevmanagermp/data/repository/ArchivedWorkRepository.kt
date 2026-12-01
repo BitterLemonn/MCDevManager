@@ -1,66 +1,49 @@
 package com.lemon.mcdevmanagermp.data.repository
 
+import androidx.room.immediateTransaction
+import androidx.room.useWriterConnection
 import com.lemon.mcdevmanagermp.data.common.AppContext
+import com.lemon.mcdevmanagermp.data.db.AppDatabase
 import com.lemon.mcdevmanagermp.data.db.entity.ArchivedWorkEntity
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 
 /**
  * 本地作品归档仓储：负责按账号读写已归档的作品 ID 集合。
  */
 interface ArchivedWorkRepository {
-    suspend fun getArchivedItemIds(accountKey: String): Set<String>
-    suspend fun archive(accountKey: String, itemId: String)
-    suspend fun archiveAll(accountKey: String, itemIds: Collection<String>)
-    suspend fun unarchive(accountKey: String, itemId: String)
-    suspend fun unarchiveAll(accountKey: String, itemIds: Collection<String>)
+    fun observeArchivedItemIds(accountKey: String): Flow<Set<String>>
+    suspend fun setArchived(accountKey: String, itemIds: Set<String>, archived: Boolean)
 }
 
-class ArchivedWorkRepositoryImpl : ArchivedWorkRepository {
+class ArchivedWorkRepositoryImpl(
+    private val database: () -> AppDatabase = { AppContext.database }
+) : ArchivedWorkRepository {
     companion object {
         val INSTANCE: ArchivedWorkRepository by lazy { ArchivedWorkRepositoryImpl() }
     }
 
-    override suspend fun getArchivedItemIds(accountKey: String): Set<String> {
-        if (accountKey.isBlank()) return emptySet()
-        return AppContext.database.archivedWorkDao().getArchivedItemIds(accountKey).toSet()
+    override fun observeArchivedItemIds(accountKey: String): Flow<Set<String>> = flow {
+        emitAll(database().archivedWorkDao().observeArchivedItemIds(accountKey).map { it.toSet() })
     }
 
-    override suspend fun archive(accountKey: String, itemId: String) {
-        if (accountKey.isBlank() || itemId.isBlank()) return
-        AppContext.database.archivedWorkDao().upsert(
-            ArchivedWorkEntity(
-                accountKey = accountKey,
-                itemId = itemId,
-                archivedAt = Clock.System.now().toEpochMilliseconds()
-            )
-        )
-    }
-
-    override suspend fun archiveAll(accountKey: String, itemIds: Collection<String>) {
-        if (accountKey.isBlank()) return
-        val validIds = itemIds.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-        if (validIds.isEmpty()) return
+    override suspend fun setArchived(accountKey: String, itemIds: Set<String>, archived: Boolean) {
+        require(accountKey.isNotBlank())
+        require(itemIds.isNotEmpty() && itemIds.none { it.isBlank() })
+        val db = database()
+        val dao = db.archivedWorkDao()
         val now = Clock.System.now().toEpochMilliseconds()
-        AppContext.database.archivedWorkDao().upsertAll(
-            validIds.map { id ->
-                ArchivedWorkEntity(
-                    accountKey = accountKey,
-                    itemId = id,
-                    archivedAt = now
-                )
+        db.useWriterConnection { writer ->
+            writer.immediateTransaction {
+                if (archived) {
+                    dao.upsertAll(itemIds.map { ArchivedWorkEntity(accountKey, it, now) })
+                } else {
+                    dao.deleteAll(accountKey, itemIds.toList())
+                }
             }
-        )
-    }
-
-    override suspend fun unarchive(accountKey: String, itemId: String) {
-        if (accountKey.isBlank() || itemId.isBlank()) return
-        AppContext.database.archivedWorkDao().delete(accountKey, itemId)
-    }
-
-    override suspend fun unarchiveAll(accountKey: String, itemIds: Collection<String>) {
-        if (accountKey.isBlank()) return
-        val validIds = itemIds.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-        if (validIds.isEmpty()) return
-        AppContext.database.archivedWorkDao().deleteAll(accountKey, validIds)
+        }
     }
 }

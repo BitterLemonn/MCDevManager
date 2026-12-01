@@ -116,7 +116,8 @@ internal fun WorkManageCompactLayout(
                         items(filteredItems, key = { it.itemId }) { item ->
                             WorkManageCard(
                                 item = item,
-                                isArchived = item.itemId in state.archivedItemIds,
+                                isArchived = state.isArchived(item.itemId),
+                                canModifyArchive = state.canModifyArchive,
                                 onActionClick = { action -> onCardAction(item, action) },
                                 onToggleArchive = { onToggleArchive(item) }
                             )
@@ -131,7 +132,7 @@ internal fun WorkManageCompactLayout(
         WorkManageTopBar(
             collapseFraction = collapseFraction,
             isRefreshing = state.isLoading || state.isRefreshing,
-            canAddArchive = state.summary.activeCount > 0,
+            canAddArchive = state.canAddArchive,
             onBack = onBack,
             onAddWork = onAddWork,
             onOpenAddArchive = onOpenAddArchive,
