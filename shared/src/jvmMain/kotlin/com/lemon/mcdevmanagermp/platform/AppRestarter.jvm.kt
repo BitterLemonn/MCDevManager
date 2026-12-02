@@ -86,7 +86,7 @@ private fun findLauncher(distRoot: File, isWindows: Boolean): File? {
  *
  * 流程：
  * 1. 循环等待当前进程 PID 退出
- * 2. 使用 robocopy 覆盖文件（排除 .data/logs/downloads/.patch_temp）
+ * 2. 同步根目录文件，并对 app/ 与 runtime/ 使用镜像同步以清理旧版本遗留 JAR 与运行时文件（保留用户数据目录）
  * 3. 清理临时目录
  * 4. 启动应用
  * 5. 删除脚本自身
@@ -110,7 +110,9 @@ private fun createWindowsPatchScript(
             goto wait_loop
         )
         timeout /t 1 /nobreak >nul
-        robocopy "${sourceDir.absolutePath}" "${distRoot.absolutePath}" /E /XD .data logs downloads .patch_temp /NFL /NDL /NJH /NJS /NC /NS >nul
+        robocopy "${sourceDir.absolutePath}" "${distRoot.absolutePath}" /E /XD runtime app .data logs downloads .patch_temp /NFL /NDL /NJH /NJS /NC /NS >nul
+        if exist "${sourceDir.absolutePath}\app" robocopy "${sourceDir.absolutePath}\app" "${distRoot.absolutePath}\app" /MIR /XD downloads .data logs .patch_temp /NFL /NDL /NJH /NJS /NC /NS >nul
+        if exist "${sourceDir.absolutePath}\runtime" robocopy "${sourceDir.absolutePath}\runtime" "${distRoot.absolutePath}\runtime" /MIR /NFL /NDL /NJH /NJS /NC /NS >nul
         rd /s /q "$tempDirPath" 2>nul
         start "" "$launcherPath"
         (goto) 2>nul & del "%~f0"

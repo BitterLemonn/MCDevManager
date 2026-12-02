@@ -24,16 +24,17 @@ import com.mohamedrejeb.richeditor.model.LocalImageLoader
 
 private val WINDOW_CORNER = 10.dp
 
-// ponytail: transparent=true 丢失 Windows 原生阴影；要阴影得调 DwmExtendFrameIntoClientArea，过重
 @Composable
 fun FrameWindowScope.DesktopRoot(
     windowState: WindowState,
     title: String,
+    useNativeTitleBar: Boolean,
     onClose: () -> Unit,
 ) {
     val viewModel = remember { ThemeViewModel() }
     val maximized = windowState.placement == WindowPlacement.Maximized
-    val cornerRadius = if (maximized) 0.dp else WINDOW_CORNER
+    // 原生 JBR 窗口由操作系统提供圆角、阴影与最大化直角切换，避免外层重复裁剪
+    val cornerRadius = if (useNativeTitleBar || maximized) 0.dp else WINDOW_CORNER
 
     CompositionLocalProvider(
         LocalThemeViewModel provides viewModel,
@@ -48,6 +49,7 @@ fun FrameWindowScope.DesktopRoot(
                     DesktopTitleBar(
                         title = title,
                         state = windowState,
+                        useNativeTitleBar = useNativeTitleBar,
                         onClose = onClose,
                     )
                     AppNavigation()

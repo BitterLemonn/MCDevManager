@@ -7,15 +7,20 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -25,11 +30,23 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
+import com.jetbrains.JBR
+import java.awt.Frame
+import java.awt.Insets
+import java.awt.Rectangle
+import java.awt.Toolkit
+import java.awt.event.ComponentAdapter
+import java.awt.event.ComponentEvent
+import java.awt.event.MouseAdapter
+import java.awt.event.MouseEvent
+import java.awt.event.WindowStateListener
 
 private val BAR_HEIGHT = 32.dp
 private val BUTTON_WIDTH = 46.dp
@@ -37,20 +54,155 @@ private val ICON_STROKE = 1.dp
 private val ICON_CORNER = 1.dp
 
 /**
- * 自绘桌面标题栏。undecorated 窗口三端统一外观。
- *
- * 拖拽：整条标题栏 (WindowDragArea)；双击切换最大化。
- * 配色：跟随 MaterialTheme.colorScheme。
+ * 检测当前运行时是否支持 JetBrains Runtime 的原生自定义标题栏能力。
+ * 仅在 Windows / macOS 下启用；Linux 或标准 OpenJDK 环境自动降级为无边框自绘标题栏。
+ */
+internal fun isJbrCustomTitleBarAvailable(): Boolean {
+    val os = System.getProperty("os.name", "").lowercase()
+    if (!os.contains("win") && !os.contains("mac")) return false
+    return runCatching {
+        JBR.isAvailable() && JBR.isWindowDecorationsSupported()
+    }.getOrDefault(false)
+}
+
+/**
+ * 根据显示器物理边界与系统任务栏/Dock 边距计算最大化可用的工作区矩形。
+ */
+internal fun computeWorkAreaBounds(screenBounds: Rectangle, screenInsets: Insets): Rectangle =
+    Rectangle(
+        screenBounds.x + screenInsets.left,
+        screenBounds.y + screenInsets.top,
+        (screenBounds.width - screenInsets.left - screenInsets.right).coerceAtLeast(1),
+        (screenBounds.height - screenInsets.top - screenInsets.bottom).coerceAtLeast(1),
+    )
+
+/**
+ * 桌面标题栏入口：
+ * - [useNativeTitleBar] 为 true 时走 JBR CustomTitleBar，保留原生窗口帧、工作区最大化、Aero Snap 与系统三键；
+ * - 否则降级为无边框自绘标题栏，并限制最大化边界在当前屏幕工作区内。
  */
 @Composable
 fun FrameWindowScope.DesktopTitleBar(
     title: String,
+    state: WindowState,
+    useNativeTitleBar: Boolean,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (useNativeTitleBar) {
+        NativeJbrTitleBar(modifier = modifier)
+    } else {
+        FallbackUndecoratedTitleBar(
+            state = state,
+            onClose = onClose,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun FrameWindowScope.NativeJbrTitleBar(
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val surfaceColor = scheme.surface
+    val isDark = surfaceColor.luminance() < 0.5f
+    val decorations = remember { JBR.getWindowDecorations() }
+    val customTitleBar = remember(decorations) { decorations.createCustomTitleBar() }
+    var leftInset by remember { mutableFloatStateOf(0f) }
+    var rightInset by remember { mutableFloatStateOf(0f) }
+
+    DisposableEffect(window, customTitleBar, isDark, surfaceColor) {
+        customTitleBar.height = BAR_HEIGHT.value
+        customTitleBar.putProperty("controls.dark", isDark)
+        customTitleBar.putProperty("controls.visible", true)
+        decorations.setCustomTitleBar(window, customTitleBar)
+        window.background = java.awt.Color(surfaceColor.toArgb(), false)
+        leftInset = customTitleBar.leftInset
+        rightInset = customTitleBar.rightInset
+        onDispose {}
+    }
+
+    // 告知 JBR：鼠标位于标题栏空白区时交由系统处理（原生拖拽、双击最大化、Aero Snap），客户区保留给 Compose
+    DisposableEffect(window, customTitleBar) {
+        val barHeightPx = BAR_HEIGHT.value
+        customTitleBar.forceHitTest(false)
+        val listener = object : MouseAdapter() {
+            override fun mouseEntered(e: MouseEvent) = updateHitTest(e)
+            override fun mousePressed(e: MouseEvent) = updateHitTest(e)
+            override fun mouseReleased(e: MouseEvent) = updateHitTest(e)
+            override fun mouseDragged(e: MouseEvent) = updateHitTest(e)
+            override fun mouseMoved(e: MouseEvent) = updateHitTest(e)
+
+            private fun updateHitTest(e: MouseEvent) {
+                customTitleBar.forceHitTest(e.y >= barHeightPx)
+            }
+        }
+        window.addMouseListener(listener)
+        window.addMouseMotionListener(listener)
+        onDispose {
+            window.removeMouseListener(listener)
+            window.removeMouseMotionListener(listener)
+        }
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(BAR_HEIGHT)
+            .background(surfaceColor),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (leftInset > 0f) {
+            Spacer(modifier = Modifier.width(leftInset.dp))
+        }
+        Spacer(modifier = Modifier.weight(1f).fillMaxHeight())
+        if (rightInset > 0f) {
+            Spacer(modifier = Modifier.width(rightInset.dp))
+        }
+    }
+}
+
+@Composable
+private fun FrameWindowScope.FallbackUndecoratedTitleBar(
     state: WindowState,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
     val maximized = state.placement == WindowPlacement.Maximized
+
+    // 降级无边框模式下，将最大化边界限制在当前显示器工作区内，避免覆盖任务栏
+    DisposableEffect(window) {
+        val syncWorkArea = {
+            val gc = window.graphicsConfiguration
+            if (gc != null) {
+                val workArea = computeWorkAreaBounds(
+                    gc.bounds,
+                    Toolkit.getDefaultToolkit().getScreenInsets(gc),
+                )
+                if (window.maximizedBounds != workArea) {
+                    window.maximizedBounds = workArea
+                }
+            }
+        }
+        syncWorkArea()
+        val componentListener = object : ComponentAdapter() {
+            override fun componentMoved(e: ComponentEvent?) = syncWorkArea()
+            override fun componentResized(e: ComponentEvent?) = syncWorkArea()
+        }
+        val stateListener = WindowStateListener { e ->
+            if ((e.newState and Frame.MAXIMIZED_BOTH) != 0) {
+                syncWorkArea()
+            }
+        }
+        window.addComponentListener(componentListener)
+        window.addWindowStateListener(stateListener)
+        onDispose {
+            window.removeComponentListener(componentListener)
+            window.removeWindowStateListener(stateListener)
+        }
+    }
 
     Row(
         modifier = modifier
