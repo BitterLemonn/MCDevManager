@@ -72,13 +72,14 @@ class IncomeViewModel : BaseViewModel<IncomeState, IncomeAction, IncomeEffect>(I
 
     /** 加载本地已反推的历史生态费率，展示在对应月份的结算条目上 */
     private fun loadEcoFeeRates() {
-        val accountKey = AppContext.userInfo?.nickname ?: return
+        val account = AppContext.currentAccount ?: return
         viewModelScope.launch {
             try {
-                val rates = EcoFeeRecordRepository.INSTANCE.getRated(accountKey)
+                val rates = EcoFeeRecordRepository.INSTANCE.getRated(account.nickname)
+                    .filterNot { it.needsReview }
                     .mapNotNull { record -> record.ecoFeeRate?.let { record.dataMonth to it } }
                     .toMap()
-                setState { copy(ecoFeeRates = rates) }
+                if (AppContext.currentAccount == account) setState { copy(ecoFeeRates = rates) }
             } catch (e: Exception) {
                 Logger.e("加载历史生态费率失败", e)
             }

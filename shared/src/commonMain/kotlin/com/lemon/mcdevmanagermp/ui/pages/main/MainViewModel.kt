@@ -1,6 +1,7 @@
 package com.lemon.mcdevmanagermp.ui.pages.main
 
 import androidx.lifecycle.viewModelScope
+import com.lemon.mcdevmanagermp.data.common.AccountSession
 import com.lemon.mcdevmanagermp.data.common.AppContext
 import com.lemon.mcdevmanagermp.data.common.NetworkState
 import com.lemon.mcdevmanagermp.data.consts.enums.RankCategoryTypeEnum
@@ -25,9 +26,12 @@ import com.lemon.mcdevmanagermp.domain.resource.GetResourceListUseCase
 import com.lemon.mcdevmanagermp.ui.base.BaseViewModel
 import com.lemon.mcdevmanagermp.utils.Logger
 import com.lemon.mcdevmanagermp.utils.ProfitData
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -44,22 +48,21 @@ class MainViewModel : BaseViewModel<MainState, MainAction, MainEffect>(MainState
         private val cacheTimeZone = TimeZone.of("Asia/Shanghai")
 
         private var cachedDashboardDate: String? = null
+        private var cachedDashboardGeneration: Long? = null
         private var cachedRankListDate: String? = null
         private var cachedProfitDate: String? = null
+        private var cachedProfitGeneration: Long? = null
+        private var cachedProfitMonth: ProfitMonth? = null
 
-        var cachedUserInfo: UserInfoVO? = null
-            private set
+        private var cachedUserInfo: UserInfoVO? = null
         var cachedOverview: OverviewVO? = null
             private set
         var cachedLevelInfo: LevelInfoVO? = null
             private set
 
-        var cachedProfitData: ProfitData? = null
-            private set
-        var cachedLastMonthProfitData: ProfitData? = null
-            private set
-        var cachedNextMonthProfitData: ProfitData? = null
-            private set
+        private var cachedProfitData: ProfitData? = null
+        private var cachedLastMonthProfitData: ProfitData? = null
+        private var cachedNextMonthProfitData: ProfitData? = null
 
         var cachedRankListData: List<RankCategoryData> = emptyList()
             private set
@@ -78,6 +81,17 @@ class MainViewModel : BaseViewModel<MainState, MainAction, MainEffect>(MainState
             return "${now.year}-${now.month.number}-${now.day}"
         }
 
+        internal fun cachedProfitFor(month: ProfitMonth): ProfitData? {
+            if (cachedProfitGeneration != AppContext.accountState.value.generation) return null
+            val current = cachedProfitMonth ?: return null
+            return when (month) {
+                current -> cachedProfitData
+                current.shift(-1) -> cachedLastMonthProfitData
+                current.shift(1) -> cachedNextMonthProfitData
+                else -> null
+            }
+        }
+
         fun invalidateCache() {
             cachedDashboardDate = null
             cachedRankListDate = null
@@ -92,14 +106,17 @@ class MainViewModel : BaseViewModel<MainState, MainAction, MainEffect>(MainState
             cachedProfitData = null
             cachedLastMonthProfitData = null
             cachedNextMonthProfitData = null
+            cachedProfitMonth = null
             cachedRankListData = emptyList()
         }
     }
 
+    private val ecoFeeRecordRepository = EcoFeeRecordRepository.INSTANCE
     private val mainUseCase = MainUseCase(
         userRepository = UserRepositoryImpl.INSTANCE,
         analyzeRepository = AnalyzeRepositoryImpl.INSTANCE,
-        getResourceListUseCase = GetResourceListUseCase(ResourceRepositoryImpl.INSTANCE)
+        getResourceListUseCase = GetResourceListUseCase(ResourceRepositoryImpl.INSTANCE),
+        ecoFeeRecordRepository = ecoFeeRecordRepository
     )
     private val incomeRepository = IncomeRepositoryImpl.INSTANCE
     private val rankListUseCase = RankListUseCase(
@@ -107,12 +124,16 @@ class MainViewModel : BaseViewModel<MainState, MainAction, MainEffect>(MainState
     )
     private val accountRepository = AccountRepositoryImpl.INSTANCE
     private val mailboxRepository = MailboxRepositoryImpl.INSTANCE
+    private var dashboardJob: Job? = null
+    private var profitJob: Job? = null
+    private var ecoFeeSyncJob: Job? = null
 
     init {
         val today = todayString()
+        val generation = AppContext.accountState.value.generation
 
         // 从缓存中恢复仪表盘数据
-        if (today == cachedDashboardDate && cachedUserInfo != null) {
+        if (today == cachedDashboardDate && generation == cachedDashboardGeneration && cachedUserInfo != null) {
             setState {
                 copy(
                     userInfo = cachedUserInfo,
@@ -133,7 +154,7 @@ class MainViewModel : BaseViewModel<MainState, MainAction, MainEffect>(MainState
         }
 
         // 从缓存中恢复利润数据
-        if (today == cachedProfitDate && cachedProfitData != null) {
+        if (today == cachedProfitDate && generation == cachedProfitGeneration && cachedProfitData != null) {
             setState {
                 copy(
                     profitData = cachedProfitData,
@@ -193,10 +214,15 @@ class MainViewModel : BaseViewModel<MainState, MainAction, MainEffect>(MainState
     }
 
     private fun loadDashboard() {
+        dashboardJob?.cancel()
+        ecoFeeSyncJob?.cancel()
+        val generation = AppContext.accountState.value.generation
         setState { copy(isRefreshing = true) }
-        viewModelScope.launch {
+        dashboardJob = viewModelScope.launch {
             try {
                 val result = mainUseCase.loadDashboard()
+                ensureActive()
+                if (generation != AppContext.accountState.value.generation) return@launch
                 // session 过期优先：统一跳登录，不重复弹业务失败 Toast
                 val sessionExpired = mainUseCase.isSessionExpired(
                     result.userInfo,
@@ -222,8 +248,11 @@ class MainViewModel : BaseViewModel<MainState, MainAction, MainEffect>(MainState
                 cachedUserInfo = userInfo
                 cachedOverview = overview
                 cachedLevelInfo = levelInfo
-                AppContext.userInfo = userInfo
+                if (userInfo != null || sessionExpired) {
+                    AppContext.updateUserInfo(generation, userInfo.takeUnless { sessionExpired })
+                }
                 cachedDashboardDate = todayString()
+                cachedDashboardGeneration = generation
                 setState {
                     copy(
                         userInfo = userInfo,
@@ -239,6 +268,8 @@ class MainViewModel : BaseViewModel<MainState, MainAction, MainEffect>(MainState
                     // 兼容旧版本：将当前账号的 email 字段更新为 nickname
                     if (userInfo != null) {
                         val currentAccount = accountRepository.getLastUsedAccount()
+                        ensureActive()
+                        if (generation != AppContext.accountState.value.generation) return@launch
                         if (currentAccount != null && currentAccount.nickname != userInfo.nickname) {
                             accountRepository.updateNicknameById(
                                 currentAccount.id,
@@ -250,7 +281,10 @@ class MainViewModel : BaseViewModel<MainState, MainAction, MainEffect>(MainState
                         sendEffect(MainEffect.ShowToast("昨日数据可能未更新"))
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
+                if (generation != AppContext.accountState.value.generation) return@launch
                 Logger.e("仪表盘加载异常", e)
                 setState { copy(isRefreshing = false) }
                 sendEffect(MainEffect.ShowToast("数据加载失败"))
@@ -259,6 +293,8 @@ class MainViewModel : BaseViewModel<MainState, MainAction, MainEffect>(MainState
     }
 
     private fun loadProfit() {
+        profitJob?.cancel()
+        val generation = AppContext.accountState.value.generation
         setState {
             copy(
                 isProfitLoading = true,
@@ -267,7 +303,7 @@ class MainViewModel : BaseViewModel<MainState, MainAction, MainEffect>(MainState
                 nextProfitExpanded = false
             )
         }
-        viewModelScope.launch {
+        profitJob = viewModelScope.launch {
             try {
                 val timeZone = TimeZone.of("Asia/Shanghai")
                 val now = Clock.System.now().toLocalDateTime(timeZone)
@@ -278,13 +314,16 @@ class MainViewModel : BaseViewModel<MainState, MainAction, MainEffect>(MainState
                     includeLastMonth = window.showLastMonth,
                     includeNextMonth = window.showNextMonth
                 )
+                ensureActive()
+                if (generation != AppContext.accountState.value.generation) return@launch
                 cachedProfitData = result.thisMonth
                 cachedLastMonthProfitData = result.lastMonth
                 cachedNextMonthProfitData = result.nextMonth
                 cachedShowLastMonthProfit = window.showLastMonth
                 cachedShowNextMonthProfit = window.showNextMonth
                 cachedProfitDate = todayString()
-                saveLastMonthSnapshot(window.current.shift(-1), result.lastMonth)
+                cachedProfitGeneration = generation
+                cachedProfitMonth = window.current
                 setState {
                     copy(
                         profitData = result.thisMonth,
@@ -295,30 +334,42 @@ class MainViewModel : BaseViewModel<MainState, MainAction, MainEffect>(MainState
                         showNextMonthProfit = cachedShowNextMonthProfit
                     )
                 }
+                val account = AppContext.currentAccount
+                if (account != null && account.generation == generation) {
+                    saveLastMonthSnapshot(account, window.current.shift(-1), result.lastMonth)
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
-                setState { copy(isProfitLoading = false) }
+                if (generation == AppContext.accountState.value.generation) {
+                    setState { copy(isProfitLoading = false) }
+                }
             }
         }
     }
 
     /**
-     * 登录后自动反推已出账月份的生态费，无需进入收益详情页触发。
-     * 已在本地记录费率的月份跳过，其余月份按结算单反推后落库；失败不影响首页加载。
+     * 登录后根据已出账月份的结算单复核并同步生态费。
      */
     private fun syncEcoFeeRecords() {
-        val accountKey = AppContext.userInfo?.nickname ?: return
-        viewModelScope.launch {
+        val account = AppContext.currentAccount ?: return
+        ecoFeeSyncJob = viewModelScope.launch {
             try {
-                val settlements = when (val result = incomeRepository.getIncome("pe")) {
-                    is NetworkState.Success -> result.data?.incomes.orEmpty()
+                val result = ecoFeeRecordRepository.fetchSettlements(account) { incomeRepository.getIncome("pe") }
+                val settlements = when (result) {
+                    is NetworkState.Success -> result.data ?: return@launch
                     is NetworkState.Error -> {
                         Logger.e("获取结算数据失败: ${result.msg}", result.e)
                         return@launch
                     }
                 }
+                ensureActive()
+                if (AppContext.currentAccount != account) return@launch
                 val timeZone = TimeZone.of("Asia/Shanghai")
                 val today = Clock.System.now().toLocalDateTime(timeZone).date
-                mainUseCase.syncEcoFeeRecords(accountKey, settlements, today)
+                mainUseCase.syncEcoFeeRecords(settlements, today)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Logger.e("自动反推生态费失败", e)
             }
@@ -329,15 +380,14 @@ class MainViewModel : BaseViewModel<MainState, MainAction, MainEffect>(MainState
      * 计算周期截止后登录即保存上月预估快照，供结算单出账后反推生态费；
      * 上月流水不完整或无流水时跳过，待下次登录重试。失败不影响首页加载。
      */
-    private fun saveLastMonthSnapshot(month: ProfitMonth, lastMonth: ProfitData?) {
+    private suspend fun saveLastMonthSnapshot(account: AccountSession, month: ProfitMonth, lastMonth: ProfitData?) {
         val last = lastMonth ?: return
-        val accountKey = AppContext.userInfo?.nickname ?: return
-        viewModelScope.launch {
-            try {
-                EcoFeeRecordRepository.INSTANCE.saveSnapshot(accountKey, month, last)
-            } catch (e: Exception) {
-                Logger.e("保存上月生态费快照失败", e)
-            }
+        try {
+            ecoFeeRecordRepository.saveSnapshot(account, month, last)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.e("保存上月生态费快照失败", e)
         }
     }
 

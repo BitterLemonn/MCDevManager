@@ -1,6 +1,7 @@
 package com.lemon.mcdevmanagermp.ui.pages.login
 
 import androidx.lifecycle.viewModelScope
+import com.lemon.mcdevmanagermp.data.common.AppContext
 import com.lemon.mcdevmanagermp.data.repository.AccountRepositoryImpl
 import com.lemon.mcdevmanagermp.data.repository.CookieRepositoryImpl
 import com.lemon.mcdevmanagermp.data.repository.LoginRepositoryImpl
@@ -103,6 +104,7 @@ class LoginViewModel : BaseViewModel<LoginState, LoginAction, LoginEffect>(Login
 
     private fun doLogin() {
         val s = state.value
+        if (s.isLoading) return
         if (!s.isUsingCookies) {
             if (s.email.isBlank()) {
                 sendEffect(LoginEffect.ShowToast("请输入邮箱"))
@@ -120,6 +122,7 @@ class LoginViewModel : BaseViewModel<LoginState, LoginAction, LoginEffect>(Login
         }
 
         setState { copy(isLoading = true) }
+        AppContext.resetAccountSession()
         viewModelScope.launch {
             try {
                 if (s.isUsingCookies) {

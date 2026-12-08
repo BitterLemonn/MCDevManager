@@ -38,6 +38,7 @@ data class WorkDetailState(
     val availableTags: List<String> = emptyList(),    // 默认模组标签（搜索建议，来自 item-tag 接口）
     val prerequisiteItemId: String = "",              // PE 前置模组 iid（单选；prerequisite_item_ids[0]）
     val prerequisiteItemName: String = "",            // PE 前置模组名称（显示用）
+    val prerequisiteSelectionChanged: Boolean = false,
     val prereqSearchResults: List<ModSelectOption> = emptyList(),   // PE 前置搜索结果（pe, pri_type=9）
     val isSearchingPrereq: Boolean = false,           // PE 前置搜索中
     val hasPrerequisiteSwitch: Boolean = false,       // 账号是否开通前置模组功能（users/me.prerequisite_switch）

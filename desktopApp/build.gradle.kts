@@ -6,6 +6,17 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+        vendor = JvmVendorSpec.JETBRAINS
+    }
+}
+
+tasks.withType<JavaExec>().configureEach {
+    javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
+}
+
 dependencies {
     implementation(projects.shared)
 
@@ -20,6 +31,10 @@ dependencies {
     implementation(libs.richeditor.compose)
     // logback
     implementation(libs.logback.classic)
+    // JetBrains Runtime 自定义标题栏 API（非 JBR 运行时安全降级）
+    implementation(libs.jbr.api)
+
+    testImplementation(libs.kotlin.testJunit)
 }
 
 val appName = "MCDevManager"

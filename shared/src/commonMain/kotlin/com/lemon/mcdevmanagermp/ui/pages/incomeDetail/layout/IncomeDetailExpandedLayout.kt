@@ -61,7 +61,8 @@ internal fun IncomeDetailExpandedLayout(
     onOpenMonthPicker: () -> Unit
 ) {
     val colors = LocalAppColors.current
-    val totalFlowIncome = state.profitData.sumProfit / 100.0
+    val moduleProfitData = if (actualSummary == null) state.profitData else state.ecoFeeProfitData
+    val totalFlowIncome = moduleProfitData.sumProfit / 100.0
     val dataReady = !state.isLoading && state.errorMessage == null
     val moduleRows = remember(sortedModules) { sortedModules.chunked(2) }
     val actualByName = remember(actualSummary) {
@@ -125,10 +126,11 @@ internal fun IncomeDetailExpandedLayout(
 
                     EcoFeeReverseCard(
                         selectedMonth = state.selectedMonth,
-                        profitData = state.profitData,
+                        profitData = state.ecoFeeProfitData,
                         settlement = state.settlement,
                         isSettlementLoading = state.isSettlementLoading,
                         settlementError = state.settlementError,
+                        needsReview = state.needsEcoFeeReview,
                         dataReady = dataReady,
                         onRetry = onRefresh
                     )

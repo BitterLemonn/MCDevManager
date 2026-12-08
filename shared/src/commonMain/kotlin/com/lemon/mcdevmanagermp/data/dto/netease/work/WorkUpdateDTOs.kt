@@ -16,6 +16,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -324,7 +325,7 @@ fun ResourceDetailVO.toWorkUpdateDTO(
     personaMtypeid = personaMtypeid,
     personaStypeid = personaStypeid,
     relateItemId = relateItemId.toLongOrNull() ?: 0L,
-    prerequisiteItemIds = prerequisiteItemIds,
+    prerequisiteItemIds = resolvePrerequisiteItemIds(prerequisiteItemIds, prerequisiteItems),
     prerequisiteItems = prerequisiteItems,
     relateItemWeakOffline = relateItemWeakOffline,
     whiteList = whitelist.toJsonArray(),
@@ -383,6 +384,23 @@ private fun String?.toJsonArray(): JsonArray = runCatching {
     JSONConverter.parseToJsonElement(this.orEmpty()).jsonArray
 }.getOrElse {
     if (this.isNullOrEmpty()) JsonArray(emptyList()) else JsonArray(listOf(JsonPrimitive(this)))
+}
+
+/**
+ * 解析 update 请求体的 `prerequisite_item_ids`：
+ * 优先采用显式设置的 `prerequisiteItemIds`；若为空但 `prerequisiteItems` 非空（如直接回写
+ * GET 详情结果进行局部资源保存），从 `prerequisiteItems[].item_id` 提取，避免覆盖清空已有前置关系。
+ */
+private fun resolvePrerequisiteItemIds(
+    ids: List<JsonElement>,
+    items: List<JsonElement>
+): List<JsonElement> {
+    if (ids.isNotEmpty()) return ids
+    return items.mapNotNull { element ->
+        ((element as? JsonObject)?.get("item_id") as? JsonPrimitive)?.contentOrNull
+            ?.takeIf { it.isNotEmpty() }
+            ?.let(::JsonPrimitive)
+    }
 }
 
 /**

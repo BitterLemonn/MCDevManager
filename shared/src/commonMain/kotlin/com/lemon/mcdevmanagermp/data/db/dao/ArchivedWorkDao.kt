@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
 import com.lemon.mcdevmanagermp.data.db.entity.ArchivedWorkEntity
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ArchivedWorkDao {
@@ -11,8 +12,8 @@ interface ArchivedWorkDao {
     @Query("SELECT itemId FROM archived_work WHERE accountKey = :accountKey ORDER BY archivedAt DESC")
     suspend fun getArchivedItemIds(accountKey: String): List<String>
 
-    @Upsert
-    suspend fun upsert(entity: ArchivedWorkEntity)
+    @Query("SELECT itemId FROM archived_work WHERE accountKey = :accountKey ORDER BY archivedAt DESC")
+    fun observeArchivedItemIds(accountKey: String): Flow<List<String>>
 
     @Upsert
     suspend fun upsertAll(entities: List<ArchivedWorkEntity>)

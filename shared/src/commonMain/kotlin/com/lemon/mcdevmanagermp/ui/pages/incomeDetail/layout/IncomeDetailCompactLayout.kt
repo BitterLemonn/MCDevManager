@@ -64,7 +64,8 @@ internal fun IncomeDetailCompactLayout(
     val collapseFraction by remember {
         derivedStateOf { (scrollState.value / 120f).coerceIn(0f, 1f) }
     }
-    val totalFlowIncome = state.profitData.sumProfit / 100.0
+    val moduleProfitData = if (actualSummary == null) state.profitData else state.ecoFeeProfitData
+    val totalFlowIncome = moduleProfitData.sumProfit / 100.0
     val dataReady = !state.isLoading && state.errorMessage == null
     val actualByName = remember(actualSummary) {
         actualSummary?.items?.associateBy { it.moduleName }.orEmpty()
@@ -115,10 +116,11 @@ internal fun IncomeDetailCompactLayout(
 
                     EcoFeeReverseCard(
                         selectedMonth = state.selectedMonth,
-                        profitData = state.profitData,
+                        profitData = state.ecoFeeProfitData,
                         settlement = state.settlement,
                         isSettlementLoading = state.isSettlementLoading,
                         settlementError = state.settlementError,
+                        needsReview = state.needsEcoFeeReview,
                         dataReady = dataReady,
                         onRetry = onRefresh
                     )

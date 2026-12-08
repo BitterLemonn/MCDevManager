@@ -1,14 +1,15 @@
 package com.lemon.mcdevmanagermp.domain.main
 
+import com.lemon.mcdevmanagermp.data.common.AppContext
 import com.lemon.mcdevmanagermp.data.common.NetworkState
 import com.lemon.mcdevmanagermp.data.consts.CookiesExpiredException
 import com.lemon.mcdevmanagermp.data.consts.LoginException
 import com.lemon.mcdevmanagermp.data.consts.enums.PriceTypeEnum
 import com.lemon.mcdevmanagermp.data.repository.EcoFeeRecordRepository
+import com.lemon.mcdevmanagermp.data.repository.EcoFeeSaveResult
+import com.lemon.mcdevmanagermp.data.repository.EcoFeeSettlements
 import com.lemon.mcdevmanagermp.data.repository.isEcoFeeReverseSupported
-import com.lemon.mcdevmanagermp.data.repository.parseMonthKey
 import com.lemon.mcdevmanagermp.data.vo.netease.analyze.ResAnalyzeData
-import com.lemon.mcdevmanagermp.data.vo.netease.income.IncomeVO
 import com.lemon.mcdevmanagermp.data.vo.netease.user.LevelInfoVO
 import com.lemon.mcdevmanagermp.data.vo.netease.user.OverviewVO
 import com.lemon.mcdevmanagermp.data.vo.netease.user.UserInfoVO
@@ -22,6 +23,8 @@ import com.lemon.mcdevmanagermp.utils.calculateProfit
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
@@ -132,42 +135,34 @@ class MainUseCase internal constructor(
     }
 
     /**
-     * 计算已出账月份的生态费：对给定结算单逐月反推实际生态费率并写入本地记录。
-     *
-     * 已反推出费率的月份跳过，避免重复计算与重复请求。已截止月份优先用周期截止时保存的预估快照
-     * 反推（出账时平台流水可能已调整）；无快照时回落到实时计算。流水不完整或反推结果无效的月份不写入。
-     *
-     * @param accountKey 账号标识（nickname）
-     * @param settlements 平台结算单列表
-     * @return 本次新写入的记录
+     * 用当前账号可确认的结算单复核历史费率。
+     * 首次计算且无快照的月份使用当月完整流水。
      */
     internal suspend fun syncEcoFeeRecords(
-        accountKey: String,
-        settlements: List<IncomeVO>,
+        settlements: EcoFeeSettlements,
         today: LocalDate
     ): List<ProfitMonth> {
-        if (accountKey.isBlank()) return emptyList()
-        val pending = settlements.mapNotNull { settlement ->
-            val month = parseMonthKey(settlement.dataMonth) ?: return@mapNotNull null
-            if (!isEcoFeeReverseSupported(month)) return@mapNotNull null
-            if (ecoFeeRecordRepository.isRated(accountKey, month)) null else month to settlement
-        }
-        if (pending.isEmpty()) return emptyList()
+        val account = settlements.account
+        if (AppContext.currentAccount != account) return emptyList()
 
-        // 逐月串行：同一账号写同一张表，且每月的流水请求本身已是并发发起的
-        return pending.mapNotNull { (month, settlement) ->
-            val cached = ecoFeeRecordRepository.getSnapshot(accountKey, month)
-            val profitData = cached ?: computeMonthProfit(month.year, month.month)
-            // 已截止月份实时计算后补存快照，后续无需重复请求
-            if (cached == null && isMonthClosed(month, today)) {
-                ecoFeeRecordRepository.saveSnapshot(accountKey, month, profitData)
+        val saved = mutableListOf<ProfitMonth>()
+        for (month in settlements.bills.uniqueByMonth.keys.filter(::isEcoFeeReverseSupported)) {
+            currentCoroutineContext().ensureActive()
+            if (AppContext.currentAccount != account) break
+            var result = ecoFeeRecordRepository.saveReverseResult(settlements, month, null)
+            if (result == EcoFeeSaveResult.NEEDS_FLOW) {
+                if (AppContext.currentAccount != account) break
+                val profitData = computeMonthProfit(month.year, month.month)
+                currentCoroutineContext().ensureActive()
+                if (AppContext.currentAccount != account) break
+                if (isMonthClosed(month, today)) {
+                    ecoFeeRecordRepository.saveSnapshot(account, month, profitData)
+                }
+                result = ecoFeeRecordRepository.saveReverseResult(settlements, month, profitData)
             }
-            if (ecoFeeRecordRepository.saveReverseResult(accountKey, month, profitData, settlement)) {
-                month
-            } else {
-                null
-            }
+            if (result == EcoFeeSaveResult.SAVED) saved += month
         }
+        return saved
     }
 
     /**

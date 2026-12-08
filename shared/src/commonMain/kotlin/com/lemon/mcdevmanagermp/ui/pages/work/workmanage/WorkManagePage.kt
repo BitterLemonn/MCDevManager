@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -16,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewModelScope
 import com.lemon.mcdevmanagermp.data.consts.enums.WorkItemActionEnum
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceData
 import com.lemon.mcdevmanagermp.ui.components.LoadingDialog
@@ -29,6 +31,7 @@ import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.layout.component.Feedba
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.layout.component.WorkManageActionDialog
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.layout.component.WorkManagePendingOp
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
+import kotlinx.coroutines.cancel
 
 @Composable
 fun WorkManagePage(
@@ -67,7 +70,7 @@ fun WorkManagePage(
     }
 
     val handleToggleArchive: (ResourceData) -> Unit = { item ->
-        if (item.itemId in state.archivedItemIds) {
+        if (state.isArchived(item.itemId)) {
             viewModel.dispatch(WorkManageAction.UnarchiveItem(item))
         } else {
             viewModel.dispatch(WorkManageAction.ArchiveItem(item))
@@ -83,6 +86,14 @@ fun WorkManagePage(
 
     LaunchedEffect(Unit) {
         viewModel.dispatch(WorkManageAction.LoadData)
+    }
+
+    DisposableEffect(viewModel) {
+        onDispose { viewModel.viewModelScope.cancel() }
+    }
+
+    LaunchedEffect(state.canModifyArchive) {
+        if (!state.canModifyArchive) showAddArchiveDialog = false
     }
 
     Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
@@ -148,7 +159,7 @@ fun WorkManagePage(
         )
 
         // 批量添加归档弹窗
-        if (showAddArchiveDialog) {
+        if (showAddArchiveDialog && state.canModifyArchive) {
             AddArchiveDialog(
                 candidates = state.activeItems,
                 onConfirm = { selectedIds ->

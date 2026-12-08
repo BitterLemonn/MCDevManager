@@ -73,6 +73,7 @@ import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 internal fun WorkManageCard(
     item: ResourceData,
     isArchived: Boolean,
+    canModifyArchive: Boolean,
     onActionClick: (WorkItemActionEnum) -> Unit,
     onToggleArchive: () -> Unit,
     modifier: Modifier = Modifier
@@ -205,6 +206,7 @@ internal fun WorkManageCard(
                     CardSubtleActionButton(
                         label = "移出归档",
                         icon = Icons.Filled.Unarchive,
+                        enabled = canModifyArchive,
                         onClick = onToggleArchive
                     )
                 } else {
@@ -285,6 +287,7 @@ internal fun WorkManageCard(
                         WorkCardMenuRow(
                             label = if (isArchived) "移出归档" else "加入归档",
                             icon = if (isArchived) Icons.Filled.Unarchive else Icons.Filled.Archive,
+                            enabled = canModifyArchive,
                             onClick = {
                                 menuExpanded = false
                                 onToggleArchive()
@@ -321,7 +324,8 @@ private fun WorkCardMenuRow(
     label: String,
     icon: ImageVector,
     onClick: () -> Unit,
-    isDestructive: Boolean = false
+    isDestructive: Boolean = false,
+    enabled: Boolean = true
 ) {
     val colors = LocalAppColors.current
     val interaction = remember { MutableInteractionSource() }
@@ -332,8 +336,9 @@ private fun WorkCardMenuRow(
     } else {
         colors.surfaceContainerHighest
     }
-    val contentColor = if (isDestructive) colors.error else colors.onSurface
-    val iconColor = if (isDestructive) colors.error else colors.onSurfaceVariant
+    val contentColor = if (!enabled) colors.onSurface.copy(alpha = 0.38f)
+        else if (isDestructive) colors.error else colors.onSurface
+    val iconColor = if (!enabled) contentColor else if (isDestructive) colors.error else colors.onSurfaceVariant
 
     Row(
         modifier = Modifier
@@ -341,8 +346,9 @@ private fun WorkCardMenuRow(
             .padding(horizontal = 6.dp, vertical = 1.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(if (isHovered) hoverBg else Color.Transparent)
-            .hoverable(interaction)
+            .hoverable(interaction, enabled = enabled)
             .clickable(
+                enabled = enabled,
                 interactionSource = interaction,
                 indication = ripple(),
                 onClick = onClick
@@ -461,6 +467,7 @@ private fun CardPrimaryActionButton(
 private fun CardSubtleActionButton(
     label: String,
     icon: ImageVector,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     val colors = LocalAppColors.current
@@ -476,8 +483,9 @@ private fun CardSubtleActionButton(
                 colors.outlineVariant.copy(alpha = 0.55f),
                 RoundedCornerShape(10.dp)
             )
-            .hoverable(interaction)
+            .hoverable(interaction, enabled = enabled)
             .clickable(
+                enabled = enabled,
                 interactionSource = interaction,
                 indication = ripple(),
                 onClick = onClick

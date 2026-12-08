@@ -45,6 +45,7 @@ import com.lemon.mcdevmanagermp.ui.components.ensureHtmlImagesOnFilepicker
 import com.lemon.mcdevmanagermp.ui.components.normalizeStyleCss
 import com.lemon.mcdevmanagermp.ui.components.sanitizeDetailHtml
 import com.lemon.mcdevmanagermp.ui.pages.work.workdetail.ChannelImageSlot
+import com.lemon.mcdevmanagermp.ui.pages.work.workdetail.PeResourceFile
 import com.lemon.mcdevmanagermp.ui.pages.work.workdetail.VideoItem
 import com.lemon.mcdevmanagermp.ui.pages.work.workdetail.WorkDetailState
 import com.lemon.mcdevmanagermp.ui.pages.work.workdetail.buildUpdatePayload
@@ -53,9 +54,12 @@ import com.lemon.mcdevmanagermp.ui.pages.work.workdetail.normalizedForPrerequisi
 import com.lemon.mcdevmanagermp.ui.pages.work.workdetail.parsePrerequisiteItemId
 import com.lemon.mcdevmanagermp.ui.pages.work.workdetail.parsePrerequisiteItemName
 import com.lemon.mcdevmanagermp.ui.pages.work.workdetail.validateLobbySettings
+import com.lemon.mcdevmanagermp.ui.pages.work.workdetail.withUpdatedPeResource
 import com.lemon.mcdevmanagermp.utils.extension.dumpAndGetCookiesValue
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.int
@@ -574,25 +578,81 @@ class SharedCommonTest {
             peResourceType = 2,
             prerequisiteItemId = "4690901940785715551",
             prerequisiteItemName = "【前置】自定义任务框架",
+            prerequisiteSelectionChanged = true,
             priceType = PriceTypeEnum.FREE,
             priceRank = PriceRankEnum.FREE_TIER,
         )
 
         val create = buildWorkCreatePayload(state, isCheckApply = false)
         val update = buildUpdatePayload(state, ResourceDetailVO(priType = 2), "")
+        val updateDto = update.toWorkUpdateDTO(isCheckApply = false)
 
+        assertEquals(
+            listOf("4690901940785715551"),
+            create.prerequisiteItemIds.map { it.jsonPrimitive.content }
+        )
         assertEquals(
             "4690901940785715551",
             create.prerequisiteItems.first().jsonObject["item_id"]?.jsonPrimitive?.content
         )
         assertEquals(
+            listOf("4690901940785715551"),
+            update.prerequisiteItemIds.map { it.jsonPrimitive.content }
+        )
+        assertEquals(
             "4690901940785715551",
             update.prerequisiteItems.first().jsonObject["item_id"]?.jsonPrimitive?.content
         )
-        // 未选前置时不下发该字段，避免清空既有关系
+        assertEquals(
+            listOf("4690901940785715551"),
+            updateDto.prerequisiteItemIds.map { it.jsonPrimitive.content }
+        )
+        // 清空前置时，编辑更新请求体必须同时清空 prerequisite_item_ids 与 prerequisite_items
+        val cleared = buildUpdatePayload(
+            WorkDetailState(peResourceType = 2, prerequisiteSelectionChanged = true),
+            update,
+            ""
+        ).toWorkUpdateDTO(isCheckApply = false)
+        assertEquals(emptyList(), cleared.prerequisiteItemIds)
+        assertEquals(emptyList(), cleared.prerequisiteItems)
+        // 仅局部替换 PE 资源时（GET 详情仅返回 prerequisite_items、无 prerequisite_item_ids），
+        // toWorkUpdateDTO 应自动回填 prerequisite_item_ids，不丢失原有前置模组
+        val detailFromServer = ResourceDetailVO(
+            priType = 2,
+            prerequisiteItems = update.prerequisiteItems
+        )
+        val resourceOnlyDto = withUpdatedPeResource(
+            detailFromServer,
+            PeResourceFile(name = "mod.zip", url = "https://example.com/mod.zip"),
+            addVersion = false
+        ).toWorkUpdateDTO(isCheckApply = false)
+        assertEquals(
+            listOf("4690901940785715551"),
+            resourceOnlyDto.prerequisiteItemIds.map { it.jsonPrimitive.content }
+        )
+        // 未选前置时新建请求体置空
         val none = buildWorkCreatePayload(WorkDetailState(peResourceType = 2), isCheckApply = false)
         assertEquals(emptyList(), none.prerequisiteItems)
         assertEquals(emptyList(), none.prerequisiteItemIds)
+    }
+
+    @Test
+    fun unrelatedWorkEditsKeepPrerequisitesFromIdOnlyDetails() {
+        val ids = listOf<JsonElement>(JsonPrimitive("first-prerequisite"), JsonPrimitive("second-prerequisite"))
+        val detail = ResourceDetailVO(priType = 2, prerequisiteItemIds = ids)
+        val selectedId = parsePrerequisiteItemId(detail.prerequisiteItems, detail.prerequisiteItemIds)
+        val state = WorkDetailState(peResourceType = 2, peDetail = "updated description", prerequisiteItemId = selectedId)
+
+        assertEquals("first-prerequisite", selectedId)
+        val updated = buildUpdatePayload(state, detail, "").toWorkUpdateDTO(isCheckApply = false)
+        assertEquals(ids, updated.prerequisiteItemIds)
+        val cleared = buildUpdatePayload(
+            state.copy(prerequisiteItemId = "", prerequisiteSelectionChanged = true),
+            detail,
+            ""
+        ).toWorkUpdateDTO(isCheckApply = false)
+        assertTrue(cleared.prerequisiteItemIds.isEmpty())
+        assertTrue(cleared.prerequisiteItems.isEmpty())
     }
 
     /** 前置模组更新请求体：强制免费档，且不残留旧折扣。 */
