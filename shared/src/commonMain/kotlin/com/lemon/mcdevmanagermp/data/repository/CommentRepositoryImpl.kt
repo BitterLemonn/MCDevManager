@@ -18,8 +18,10 @@ class CommentRepositoryImpl : CommentRepository {
         span: Int,
         key: String?,
         tag: String?,
+        state: Int?,
         startDate: String?,
-        endDate: String?
+        endDate: String?,
+        order: String?
     ): NetworkState<CommentListVO> {
         return UnifiedExceptionHandler.handleRequest {
             commentApi.getCommentList(
@@ -27,8 +29,10 @@ class CommentRepositoryImpl : CommentRepository {
                 span = span,
                 key = key,
                 tag = tag,
+                state = state,
                 startDate = startDate,
-                endDate = endDate
+                endDate = endDate,
+                order = order
             )
         }
     }

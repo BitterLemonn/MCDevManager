@@ -3,22 +3,34 @@ package com.lemon.mcdevmanagermp.ui.pages.community.comment
 import androidx.lifecycle.viewModelScope
 import com.lemon.mcdevmanagermp.data.common.NetworkState
 import com.lemon.mcdevmanagermp.data.repository.CommentRepositoryImpl
+import com.lemon.mcdevmanagermp.data.vo.netease.comment.DeveloperReplyData
 import com.lemon.mcdevmanagermp.domain.comment.CommentUseCase
 import com.lemon.mcdevmanagermp.ui.base.BaseViewModel
-import com.lemon.mcdevmanagermp.ui.pages.community.components.computeDateRange
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
-class CommentViewModel : BaseViewModel<CommentState, CommentAction, CommentEffect>(CommentState()) {
-
-    private val commentUseCase = CommentUseCase(
+class CommentViewModel(
+    private val commentUseCase: CommentUseCase = CommentUseCase(
         commentRepository = CommentRepositoryImpl.INSTANCE
-    )
+    ),
+    autoLoad: Boolean = true
+) : BaseViewModel<CommentState, CommentAction, CommentEffect>(CommentState()) {
+
+    companion object {
+        private const val PAGE_SIZE = 20
+        private const val SEARCH_DEBOUNCE_MS = 380L
+    }
+
     private var searchJob: Job? = null
+    private var loadJob: Job? = null
+    private var requestVersion: Long = 0L
 
     init {
-        dispatch(CommentAction.LoadComments)
+        if (autoLoad) {
+            dispatch(CommentAction.LoadComments)
+        }
     }
 
     override fun dispatch(action: CommentAction) {
@@ -26,42 +38,145 @@ class CommentViewModel : BaseViewModel<CommentState, CommentAction, CommentEffec
             CommentAction.LoadComments -> loadComments(isRefresh = true)
             CommentAction.LoadMore -> loadComments(isRefresh = false)
             CommentAction.Refresh -> {
-                setState { copy(isRefreshing = true) }
+                setState { copy(isRefreshing = true, errorMessage = null) }
                 loadComments(isRefresh = true)
             }
-            is CommentAction.SelectComment -> setState { copy(selectedComment = action.comment) }
-            is CommentAction.UpdateReplyText -> setState { copy(replyText = action.text) }
+
+            is CommentAction.SelectComment -> {
+                val changed = state.value.selectedCommentId != action.commentId
+                setState {
+                    copy(
+                        selectedCommentId = action.commentId,
+                        replyText = if (changed) "" else replyText
+                    )
+                }
+            }
+
+            is CommentAction.UpdateReplyText -> {
+                val cleaned = sanitizeCommentReply(action.text)
+                if (cleaned != action.text) {
+                    sendEffect(CommentEffect.ShowToast("评论回复暂不支持 Emoji，已自动过滤"))
+                }
+                setState { copy(replyText = cleaned) }
+            }
+
             is CommentAction.SubmitReply -> replyComment(action.commentId, state.value.replyText)
-            is CommentAction.UpdateFilterTag -> {
-                setState { copy(filterTag = action.tag, filterStars = emptySet()) }
-                loadComments(isRefresh = true)
-            }
+
             is CommentAction.UpdateSearchKey -> {
                 setState { copy(searchKey = action.key) }
                 searchJob?.cancel()
                 searchJob = viewModelScope.launch {
-                    delay(400)
+                    delay(SEARCH_DEBOUNCE_MS)
                     loadComments(isRefresh = true)
                 }
             }
-            is CommentAction.UpdateDateRange -> {
-                val (start, end) = computeDateRange(action.range)
-                setState { copy(dateRange = action.range, startDate = start, endDate = end) }
+
+            is CommentAction.FilterByWorkName -> {
+                searchJob?.cancel()
+                setState { copy(searchKey = action.workName) }
                 loadComments(isRefresh = true)
             }
-            is CommentAction.ToggleFilterStars -> {
+
+            is CommentAction.ToggleTag -> {
                 setState {
-                    val stars = filterStars.toMutableSet()
-                    if (stars.contains(action.stars)) stars.remove(action.stars) else stars.add(action.stars)
-                    copy(filterStars = stars)
+                    val next = selectedTags.toMutableSet()
+                    if (!next.add(action.tag)) next.remove(action.tag)
+                    copy(selectedTags = next)
                 }
+                loadComments(isRefresh = true)
             }
-            CommentAction.ToggleFilterPanel -> setState { copy(isFilterExpanded = !isFilterExpanded) }
-            CommentAction.ClearFilters -> {
+
+            is CommentAction.SelectReplyState -> {
+                if (state.value.replyStateFilter == action.filter) return
+                setState { copy(replyStateFilter = action.filter) }
+                loadComments(isRefresh = true)
+            }
+
+            is CommentAction.SelectSortOrder -> {
+                if (state.value.sortOrder == action.order) return
+                setState { copy(sortOrder = action.order) }
+                loadComments(isRefresh = true)
+            }
+
+            is CommentAction.SelectDatePreset -> {
+                if (action.preset == CommentDatePreset.CUSTOM) {
+                    setState { copy(datePreset = CommentDatePreset.CUSTOM) }
+                    return
+                }
+                val (start, end) = resolveCommentDatePreset(action.preset)
                 setState {
                     copy(
-                        filterTag = null, searchKey = "", startDate = null, endDate = null,
-                        filterStars = emptySet(), dateRange = null,
+                        datePreset = action.preset,
+                        startDate = start,
+                        endDate = end
+                    )
+                }
+                loadComments(isRefresh = true)
+            }
+
+            is CommentAction.SetCustomDateRange -> {
+                val normalizedStart = action.startDate
+                val normalizedEnd = action.endDate
+                val (orderedStart, orderedEnd) = if (
+                    normalizedStart != null && normalizedEnd != null && normalizedStart > normalizedEnd
+                ) {
+                    normalizedEnd to normalizedStart
+                } else {
+                    normalizedStart to normalizedEnd
+                }
+                val nextPreset = if (orderedStart == null && orderedEnd == null) {
+                    CommentDatePreset.ALL
+                } else {
+                    CommentDatePreset.CUSTOM
+                }
+                setState {
+                    copy(
+                        datePreset = nextPreset,
+                        startDate = orderedStart,
+                        endDate = orderedEnd
+                    )
+                }
+                loadComments(isRefresh = true)
+            }
+
+            CommentAction.ClearDateRange -> {
+                if (state.value.startDate == null && state.value.endDate == null &&
+                    state.value.datePreset == CommentDatePreset.ALL
+                ) return
+                setState {
+                    copy(
+                        datePreset = CommentDatePreset.ALL,
+                        startDate = null,
+                        endDate = null
+                    )
+                }
+                loadComments(isRefresh = true)
+            }
+
+            is CommentAction.ToggleStar -> {
+                setState {
+                    val next = filterStars.toMutableSet()
+                    if (!next.add(action.star)) next.remove(action.star)
+                    copy(filterStars = next)
+                }
+            }
+
+            CommentAction.ToggleFilterPanel -> {
+                setState { copy(isFilterExpanded = !isFilterExpanded) }
+            }
+
+            CommentAction.ClearFilters -> {
+                searchJob?.cancel()
+                setState {
+                    copy(
+                        searchKey = "",
+                        selectedTags = emptySet(),
+                        replyStateFilter = CommentReplyStateFilter.ALL,
+                        sortOrder = CommentSortOrder.DESC,
+                        datePreset = CommentDatePreset.ALL,
+                        startDate = null,
+                        endDate = null,
+                        filterStars = emptySet(),
                         isFilterExpanded = false
                     )
                 }
@@ -71,67 +186,159 @@ class CommentViewModel : BaseViewModel<CommentState, CommentAction, CommentEffec
     }
 
     private fun loadComments(isRefresh: Boolean) {
-        val currentState = state.value
-        if (currentState.isLoadOver && !isRefresh) return
-        if (!isRefresh && currentState.totalCount > 0 && currentState.commentList.size >= currentState.totalCount) {
-            setState { copy(isLoadOver = true) }
-            return
+        val snapshot = state.value
+        if (!isRefresh) {
+            if (snapshot.isLoadOver || snapshot.isLoading || snapshot.isLoadingMore) return
+            if (snapshot.totalCount > 0 && snapshot.commentList.size >= snapshot.totalCount) {
+                setState { copy(isLoadOver = true) }
+                return
+            }
         }
 
+        val version = ++requestVersion
         if (isRefresh) {
-            setState { copy(isLoading = true, currentPage = 0, isLoadOver = false) }
+            loadJob?.cancel()
+            setState {
+                copy(
+                    isLoading = true,
+                    isLoadingMore = false,
+                    currentPage = 0,
+                    isLoadOver = false,
+                    errorMessage = null
+                )
+            }
+        } else {
+            setState { copy(isLoadingMore = true, errorMessage = null) }
         }
 
-        viewModelScope.launch {
-            val page = if (isRefresh) 0 else state.value.currentPage
+        val page = if (isRefresh) 0 else snapshot.currentPage
+        val queryKey = snapshot.searchKey.trim().takeIf { it.isNotEmpty() }
+        val queryTag = buildCommentTagQuery(snapshot.selectedTags)
+        val queryState = snapshot.replyStateFilter.apiValue
+        val queryStartDate = snapshot.startDate?.toNeteaseDateParam()
+        val queryEndDate = snapshot.endDate?.toNeteaseDateParam()
+        val queryOrder = snapshot.sortOrder.apiValue
+
+        loadJob = viewModelScope.launch {
             val result = commentUseCase.getCommentList(
-                start = page * 20,
-                span = 20,
-                key = state.value.searchKey.takeIf { it.isNotBlank() },
-                tag = state.value.filterTag,
-                startDate = state.value.startDate,
-                endDate = state.value.endDate
+                start = page * PAGE_SIZE,
+                span = PAGE_SIZE,
+                key = queryKey,
+                tag = queryTag,
+                state = queryState,
+                startDate = queryStartDate,
+                endDate = queryEndDate,
+                order = queryOrder
             )
+
+            // 忽略过期请求，防止快速切换筛选条件时旧响应覆盖新列表
+            if (version != requestVersion) return@launch
 
             when (result) {
                 is NetworkState.Success -> {
                     val data = result.data
                     if (data != null) {
                         setState {
+                            val merged = if (isRefresh) {
+                                data.data
+                            } else {
+                                val existingIds = commentList.mapTo(HashSet(commentList.size)) { it.id }
+                                commentList + data.data.filter { it.id !in existingIds }
+                            }
+                            val nextSelectedId = selectedCommentId?.takeIf { id ->
+                                merged.any { it.id == id }
+                            }
+                            val reachedEnd = data.data.isEmpty() || merged.size >= data.count
                             copy(
-                                commentList = if (isRefresh) data.data else commentList + data.data,
+                                commentList = merged,
                                 totalCount = data.count,
                                 currentPage = page + 1,
-                                isLoadOver = (if (isRefresh) data.data.size else commentList.size + data.data.size) >= data.count,
+                                selectedCommentId = nextSelectedId,
+                                isLoadOver = reachedEnd,
                                 isLoading = false,
-                                isRefreshing = false
+                                isLoadingMore = false,
+                                isRefreshing = false,
+                                errorMessage = null
                             )
                         }
                     } else {
-                        setState { copy(isLoading = false, isRefreshing = false, isLoadOver = true) }
+                        setState {
+                            copy(
+                                isLoading = false,
+                                isLoadingMore = false,
+                                isRefreshing = false,
+                                isLoadOver = true
+                            )
+                        }
                     }
                 }
+
                 is NetworkState.Error -> {
-                    setState { copy(isLoading = false, isRefreshing = false) }
+                    setState {
+                        copy(
+                            isLoading = false,
+                            isLoadingMore = false,
+                            isRefreshing = false,
+                            errorMessage = result.msg
+                        )
+                    }
                     sendEffect(CommentEffect.ShowToast(result.msg))
                 }
             }
         }
     }
 
-    private fun replyComment(commentId: String, content: String) {
-        if (content.isBlank()) return
+    private fun replyComment(commentId: String, rawContent: String) {
+        val cleaned = sanitizeCommentReply(rawContent).trim()
+        if (cleaned.isEmpty()) {
+            sendEffect(CommentEffect.ShowToast("请输入回复内容"))
+            return
+        }
+        if (cleaned.length > COMMENT_REPLY_MAX_LENGTH) {
+            sendEffect(CommentEffect.ShowToast("回复内容不能超过 $COMMENT_REPLY_MAX_LENGTH 字"))
+            return
+        }
+        val target = state.value.commentList.find { it.id == commentId }
+        if (target?.isReplied == true) {
+            sendEffect(CommentEffect.ShowToast("该评论已回复，暂不支持重复回复"))
+            return
+        }
+
         setState { copy(isReplying = true) }
         viewModelScope.launch {
-            when (commentUseCase.replyComment(commentId, content)) {
+            when (val result = commentUseCase.replyComment(commentId, cleaned)) {
                 is NetworkState.Success -> {
-                    setState { copy(replyText = "", isReplying = false) }
+                    val nowSec = Clock.System.now().epochSeconds
+                    val replyEntry = DeveloperReplyData(
+                        id = "local_${commentId}_$nowSec",
+                        comment = cleaned,
+                        publishTime = nowSec
+                    )
+                    setState {
+                        val updatedList = commentList.map { item ->
+                            if (item.id == commentId) {
+                                val nextCount = (item.commentedCount + 1).toString()
+                                item.copy(
+                                    developerReply = listOf(replyEntry),
+                                    commentedNum = nextCount
+                                )
+                            } else {
+                                item
+                            }
+                        }
+                        copy(
+                            commentList = updatedList,
+                            replyText = "",
+                            isReplying = false
+                        )
+                    }
                     sendEffect(CommentEffect.ReplySuccess)
-                    sendEffect(CommentEffect.ShowToast("回复成功"))
+                    sendEffect(CommentEffect.ShowToast("回复成功，将同步提醒玩家"))
                 }
+
                 is NetworkState.Error -> {
                     setState { copy(isReplying = false) }
-                    sendEffect(CommentEffect.ShowToast("回复失败"))
+                    sendEffect(CommentEffect.ShowToast(result.msg.ifBlank { "回复失败，请稍后重试" }))
                 }
             }
         }
