@@ -1,8 +1,16 @@
 {
   "repository": "BitterLemonn/MCDevManager",
   "includePrereleases": false,
-  "scannedReleases": 34,
+  "scannedReleases": 35,
   "included": [
+    {
+      "tag": "v1.2.13",
+      "asset": "MCDevManagerMP-V1.2.13-ios-arm64.ipa",
+      "assetId": 873299612,
+      "version": "1.2.13",
+      "buildVersion": "30",
+      "sha256": "de8abef93e4158cb375e816fa8f400caf9c0f93dfda5ba64a531a816aefafdf0"
+    },
     {
       "tag": "v1.2.12",
       "asset": "MCDevManagerMP-V1.2.12-ios-arm64.ipa",

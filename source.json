@@ -12,6 +12,14 @@
       "category": "developer",
       "versions": [
         {
+          "downloadURL": "https://github.com/BitterLemonn/MCDevManager/releases/download/v1.2.13/MCDevManagerMP-V1.2.13-ios-arm64.ipa",
+          "version": "1.2.13",
+          "buildVersion": "30",
+          "minOSVersion": "18.2",
+          "size": 35672204,
+          "date": "2026-12-13T06:23:00Z"
+        },
+        {
           "downloadURL": "https://github.com/BitterLemonn/MCDevManager/releases/download/v1.2.12/MCDevManagerMP-V1.2.12-ios-arm64.ipa",
           "version": "1.2.12",
           "buildVersion": "29",
