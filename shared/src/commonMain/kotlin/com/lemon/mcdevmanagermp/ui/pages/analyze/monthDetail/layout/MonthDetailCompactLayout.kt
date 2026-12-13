@@ -35,6 +35,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBar
+import com.lemon.mcdevmanagermp.ui.components.IncomeVisibilityToggleButton
+import com.lemon.mcdevmanagermp.ui.components.LocalIncomePrivacy
+import com.lemon.mcdevmanagermp.ui.components.maskIncome
 import com.lemon.mcdevmanagermp.ui.pages.analyze.dayDetail.layout.PlatformToggle
 import com.lemon.mcdevmanagermp.ui.pages.analyze.monthDetail.MonthDetailAction
 import com.lemon.mcdevmanagermp.ui.pages.analyze.monthDetail.MonthDetailState
@@ -73,6 +76,7 @@ internal fun MonthDetailCompactLayout(
             collapseFraction = collapseFraction,
             onBack = onBack,
             actions = {
+                IncomeVisibilityToggleButton()
                 IconButton(onClick = { onAction(MonthDetailAction.RefreshData) }) {
                     Icon(
                         imageVector = Icons.Filled.Refresh,
@@ -180,6 +184,7 @@ internal fun MonthDetailCompactLayout(
 @Composable
 private fun SummaryRow(state: MonthDetailState) {
     val colors = LocalAppColors.current
+    val isIncomeHidden = LocalIncomePrivacy.current.isHidden
     val totalDiamond = state.monthData.sumOf { it.totalDiamond }
     val totalPoints = state.monthData.sumOf { it.totalPoints }
     val totalDownloads = state.monthData.sumOf { it.downloadNum }
@@ -188,9 +193,9 @@ private fun SummaryRow(state: MonthDetailState) {
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        SummaryItem("总钻石", formatNum(totalDiamond), Modifier.weight(1f))
+        SummaryItem("总钻石", formatNum(totalDiamond).maskIncome(isIncomeHidden), Modifier.weight(1f))
         if (state.platform != "lobby") {
-            SummaryItem("总绿宝石", formatNum(totalPoints), Modifier.weight(1f))
+            SummaryItem("总绿宝石", formatNum(totalPoints).maskIncome(isIncomeHidden), Modifier.weight(1f))
             SummaryItem("总下载", formatNum(totalDownloads), Modifier.weight(1f))
         }
     }

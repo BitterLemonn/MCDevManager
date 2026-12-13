@@ -53,6 +53,7 @@ import com.github.panpf.sketch.request.fallback
 import com.github.panpf.sketch.request.placeholder
 import com.lemon.mcdevmanagermp.data.consts.getLevelName
 import com.lemon.mcdevmanagermp.ui.components.IncomeManagementCard
+import com.lemon.mcdevmanagermp.ui.components.IncomeVisibilityToggleButton
 import com.lemon.mcdevmanagermp.ui.components.MailboxCard
 import com.lemon.mcdevmanagermp.ui.components.MultiLevelRankingCard
 import com.lemon.mcdevmanagermp.ui.components.ProfitCard
@@ -248,7 +249,11 @@ internal fun CompactHomeTabContent(
                         )
                     }
 
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(8.dp))
+
+                    IncomeVisibilityToggleButton(tint = colors.onPrimary)
+
+                    Spacer(Modifier.width(4.dp))
 
                     Box(
                         modifier = Modifier

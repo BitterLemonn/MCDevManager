@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.data.vo.netease.analyze.ResMonthAnalyzeData
+import com.lemon.mcdevmanagermp.ui.components.LocalIncomePrivacy
+import com.lemon.mcdevmanagermp.ui.components.maskIncome
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 
 /**
@@ -31,6 +33,7 @@ internal fun MonthCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalAppColors.current
+    val isIncomeHidden = LocalIncomePrivacy.current.isHidden
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -78,7 +81,7 @@ internal fun MonthCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     MetricItem("日均购买", formatNumber(data.avgDayBuy), modifier = Modifier.weight(1f))
-                    MetricItem("钻石收益", formatNumber(data.totalDiamond), modifier = Modifier.weight(1f))
+                    MetricItem("钻石收益", formatNumber(data.totalDiamond).maskIncome(isIncomeHidden), modifier = Modifier.weight(1f))
                 }
             } else {
                 Row(
@@ -94,8 +97,8 @@ internal fun MonthCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    MetricItem("钻石收益", formatNumber(data.totalDiamond), modifier = Modifier.weight(1f))
-                    MetricItem("绿宝石收益", formatNumber(data.totalPoints), modifier = Modifier.weight(1f))
+                    MetricItem("钻石收益", formatNumber(data.totalDiamond).maskIncome(isIncomeHidden), modifier = Modifier.weight(1f))
+                    MetricItem("绿宝石收益", formatNumber(data.totalPoints).maskIncome(isIncomeHidden), modifier = Modifier.weight(1f))
                     MetricItem("下载量", formatNumber(data.downloadNum), modifier = Modifier.weight(1f))
                 }
             }

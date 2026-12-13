@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.data.vo.netease.analyze.ResAnalyzeData
+import com.lemon.mcdevmanagermp.ui.components.LocalIncomePrivacy
+import com.lemon.mcdevmanagermp.ui.components.MASKED_INCOME_TEXT
 import com.lemon.mcdevmanagermp.ui.pages.analyze.dayDetail.CHART_COLORS
 import com.lemon.mcdevmanagermp.ui.pages.analyze.dayDetail.DayDetailMetricType
 import com.lemon.mcdevmanagermp.ui.pages.analyze.modAnalysis.ChartType
@@ -62,7 +64,10 @@ internal fun DayDetailChart(
         (0 until colorCount).map { CHART_COLORS[it] }
     }
 
-    key(chartType, metricType, detailData.keys) {
+    val hideIncome = LocalIncomePrivacy.current.isHidden
+    val maskAxis = hideIncome && (metricType == DayDetailMetricType.DIAMOND || metricType == DayDetailMetricType.POINTS)
+
+    key(chartType, metricType, detailData.keys, maskAxis) {
         val modelProducer = remember { CartesianChartModelProducer() }
         val dateLabelsKey = remember { ExtraStore.Key<List<String>>() }
 
@@ -88,7 +93,7 @@ internal fun DayDetailChart(
         }
 
         val startValueFormatter = CartesianValueFormatter { _, value, _ ->
-            formatChartValue(value)
+            if (maskAxis) MASKED_INCOME_TEXT else formatChartValue(value)
         }
 
         val chartHeight = if (chartType == ChartType.LINE) 240.dp else 260.dp

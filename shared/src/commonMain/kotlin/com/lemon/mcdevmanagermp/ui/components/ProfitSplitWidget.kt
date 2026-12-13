@@ -45,6 +45,7 @@ fun ProfitSplitWidget(
     modifier: Modifier = Modifier
 ) {
     val data = overview
+    val isIncomeHidden = LocalIncomePrivacy.current.isHidden
 
     Column(
         modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min),
@@ -54,9 +55,9 @@ fun ProfitSplitWidget(
             ProfitSingleWidget(
                 icon = Res.drawable.ic_diamond,
                 mainText = "本月收益",
-                mainNum = data?.thisMonthDiamond,
+                mainValue = data?.thisMonthDiamond.maskIncomeInt(isIncomeHidden),
                 subText = "上月收益",
-                subNum = data?.lastMonthDiamond,
+                subValue = data?.lastMonthDiamond.maskIncomeInt(isIncomeHidden),
                 isLoading = isLoading,
                 onClick = onClick,
                 modifier = Modifier.weight(1f)
@@ -64,9 +65,9 @@ fun ProfitSplitWidget(
             ProfitSingleWidget(
                 icon = Res.drawable.ic_download,
                 mainText = "本月下载",
-                mainNum = data?.thisMonthDownload,
+                mainValue = data?.thisMonthDownload?.toString() ?: "--",
                 subText = "上月下载",
-                subNum = data?.lastMonthDownload,
+                subValue = data?.lastMonthDownload?.toString() ?: "--",
                 isLoading = isLoading,
                 onClick = onClick,
                 modifier = Modifier.weight(1f)
@@ -76,9 +77,9 @@ fun ProfitSplitWidget(
             ProfitSingleWidget(
                 icon = Res.drawable.ic_diamond,
                 mainText = "昨日收益",
-                mainNum = data?.yesterdayDiamond,
+                mainValue = data?.yesterdayDiamond.maskIncomeInt(isIncomeHidden),
                 subText = "14日均收益",
-                subNum = data?.days14AverageDiamond,
+                subValue = data?.days14AverageDiamond.maskIncomeInt(isIncomeHidden),
                 isLoading = isLoading,
                 onClick = onClick,
                 modifier = Modifier.weight(1f)
@@ -86,9 +87,9 @@ fun ProfitSplitWidget(
             ProfitSingleWidget(
                 icon = Res.drawable.ic_download,
                 mainText = "昨日下载",
-                mainNum = data?.yesterdayDownload,
+                mainValue = data?.yesterdayDownload?.toString() ?: "--",
                 subText = "14日均下载",
-                subNum = data?.days14AverageDownload,
+                subValue = data?.days14AverageDownload?.toString() ?: "--",
                 isLoading = isLoading,
                 onClick = onClick,
                 modifier = Modifier.weight(1f)
@@ -101,9 +102,9 @@ fun ProfitSplitWidget(
 private fun ProfitSingleWidget(
     icon: DrawableResource,
     mainText: String,
-    mainNum: Int?,
+    mainValue: String,
     subText: String,
-    subNum: Int?,
+    subValue: String,
     isLoading: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -145,7 +146,7 @@ private fun ProfitSingleWidget(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = mainNum?.toString() ?: "--",
+                        text = mainValue,
                         fontSize = 24.sp,
                         color = colors.onSurface,
                         fontWeight = FontWeight.Bold,
@@ -161,7 +162,7 @@ private fun ProfitSingleWidget(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = subNum?.toString() ?: "--",
+                        text = subValue,
                         fontSize = 13.sp,
                         color = colors.onSurfaceVariant
                     )

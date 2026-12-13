@@ -70,6 +70,7 @@ fun ProfitCard(
     onNavigateToDetail: (() -> Unit)? = null
 ) {
     val colors = LocalAppColors.current
+    val isIncomeHidden = LocalIncomePrivacy.current.isHidden
 
     if (!isLoading) {
         Card(
@@ -120,14 +121,17 @@ fun ProfitCard(
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = profitData.totalProfit.formatDecimal(2),
+                            text = profitData.totalProfit.formatDecimal(2).maskIncome(isIncomeHidden),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                             color = colors.primary
                         )
                         if (showTaxEstimate) {
+                            val afterTaxText = (profitData.totalProfit - getTaxMoney(profitData.totalProfit))
+                                .formatDecimal(2)
+                                .maskIncome(isIncomeHidden)
                             Text(
-                                text = "含扣税 ${(profitData.totalProfit - getTaxMoney(profitData.totalProfit)).formatDecimal(2)}",
+                                text = "含扣税 $afterTaxText",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.onSurfaceVariant
                             )
@@ -152,8 +156,8 @@ fun ProfitCard(
                         DetailSection(
                             color = colors.surfaceContainerHighest,
                             rows = listOf(
-                                "月总流水(元)" to (profitData.sumProfit / 100.0).formatDecimal(2),
-                                "开发者分成(元)" to (profitData.developerProfit / 100.0).formatDecimal(2)
+                                "月总流水(元)" to (profitData.sumProfit / 100.0).formatDecimal(2).maskIncome(isIncomeHidden),
+                                "开发者分成(元)" to (profitData.developerProfit / 100.0).formatDecimal(2).maskIncome(isIncomeHidden)
                             )
                         )
 
@@ -174,7 +178,7 @@ fun ProfitCard(
                                 profitData.subsidyProfit.entries.forEach { (name, value) ->
                                     DetailRow(
                                         label = name,
-                                        value = "${value.toInt()}",
+                                        value = "${value.toInt()}".maskIncome(isIncomeHidden),
                                         labelColor = colors.onSurfaceVariant,
                                         valueColor = colors.textColor
                                     )
@@ -190,7 +194,7 @@ fun ProfitCard(
                                 modifier = Modifier.weight(1f),
                                 color = colors.surfaceContainerHighest,
                                 rows = listOf(
-                                    "流水激励" to "${profitData.profitSubsidy.toInt()}"
+                                    "流水激励" to "${profitData.profitSubsidy.toInt()}".maskIncome(isIncomeHidden)
                                 )
                             )
                             DetailSection(

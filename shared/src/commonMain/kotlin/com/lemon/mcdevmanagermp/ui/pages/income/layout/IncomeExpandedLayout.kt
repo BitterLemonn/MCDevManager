@@ -31,7 +31,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.data.repository.normalizeMonthKey
 import com.lemon.mcdevmanagermp.ui.components.FinanceSkeletonCard
+import com.lemon.mcdevmanagermp.ui.components.LocalIncomePrivacy
 import com.lemon.mcdevmanagermp.ui.components.formatCurrencyString
+import com.lemon.mcdevmanagermp.ui.components.maskIncome
 import com.lemon.mcdevmanagermp.ui.components.tabularNumbers
 import com.lemon.mcdevmanagermp.ui.pages.income.IncomeAction
 import com.lemon.mcdevmanagermp.ui.pages.income.IncomeState
@@ -86,6 +88,7 @@ internal fun ExpandedIncomeLayout(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 // 紧凑账户未提取余额卡：纯色 primaryContainer + onPrimaryContainer
+                val isIncomeHidden = LocalIncomePrivacy.current.isHidden
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -97,7 +100,7 @@ internal fun ExpandedIncomeLayout(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.AccountBalanceWallet,
@@ -112,7 +115,7 @@ internal fun ExpandedIncomeLayout(
                         )
                     }
                     Text(
-                        text = state.unExtractedIncome.formatCurrencyString(),
+                        text = state.unExtractedIncome.formatCurrencyString().maskIncome(isIncomeHidden),
                         style = MaterialTheme.typography.titleLarge.tabularNumbers(),
                         fontWeight = FontWeight.Bold,
                         color = colors.onPrimaryContainer

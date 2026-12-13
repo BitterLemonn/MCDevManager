@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.ui.components.ExpandableNavigateItem
 import com.lemon.mcdevmanagermp.ui.components.IncomeManagementCard
+import com.lemon.mcdevmanagermp.ui.components.IncomeVisibilityToggleButton
 import com.lemon.mcdevmanagermp.ui.components.MailboxCard
 import com.lemon.mcdevmanagermp.ui.components.MultiLevelRankingCard
 import com.lemon.mcdevmanagermp.ui.components.ProfitCard
@@ -241,17 +242,19 @@ internal fun ExpandedHomeTabContent(
                 .padding(16.dp)
                 .padding(bottom = navBarBottom)
         ) {
-            Box(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.CenterEnd
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "Hi, ${userNickname ?: "开发者"}!",
                     fontWeight = FontWeight.Bold,
                     fontSize = MaterialTheme.typography.headlineMedium.fontSize,
                     color = colors.onPrimary,
-                    modifier = Modifier.padding(end = 8.dp)
+                    modifier = Modifier.padding(end = 4.dp)
                 )
+                IncomeVisibilityToggleButton(tint = colors.onPrimary)
             }
 
             Spacer(Modifier.height(16.dp))

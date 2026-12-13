@@ -1,10 +1,14 @@
 package com.lemon.mcdevmanagermp
 
 import com.lemon.mcdevmanagermp.data.vo.netease.income.IncomeVO
+import com.lemon.mcdevmanagermp.ui.components.IncomePrivacyState
+import com.lemon.mcdevmanagermp.ui.components.MASKED_INCOME_TEXT
 import com.lemon.mcdevmanagermp.ui.components.formatCurrency
 import com.lemon.mcdevmanagermp.ui.components.formatCurrencyString
 import com.lemon.mcdevmanagermp.ui.components.formatDisplayMonth
 import com.lemon.mcdevmanagermp.ui.components.formatGrouped
+import com.lemon.mcdevmanagermp.ui.components.maskIncome
+import com.lemon.mcdevmanagermp.ui.components.maskIncomeInt
 import com.lemon.mcdevmanagermp.ui.pages.income.IncomeState
 import com.lemon.mcdevmanagermp.ui.pages.income.IncomeStatusFilter
 import kotlin.test.Test
@@ -78,5 +82,24 @@ class IncomeUiLogicTest {
         val emptyPc = state.copy(selectedPlatform = "pc")
         assertFalse(emptyPc.hasSettleableIncome)
         assertFalse(emptyPc.hasAttentionItems)
+    }
+
+    @Test
+    fun incomePrivacyMasksValuesAndTogglesState() {
+        val privacy = IncomePrivacyState()
+        assertFalse(privacy.isHidden)
+        assertEquals("¥1,234.56", "¥1,234.56".maskIncome(privacy.isHidden))
+        assertEquals("500", 500.maskIncomeInt(privacy.isHidden))
+        assertEquals("--", (null as Int?).maskIncomeInt(privacy.isHidden))
+
+        privacy.toggle()
+        assertTrue(privacy.isHidden)
+        assertEquals(MASKED_INCOME_TEXT, "¥1,234.56".maskIncome(privacy.isHidden))
+        assertEquals(MASKED_INCOME_TEXT, 500.maskIncomeInt(privacy.isHidden))
+        assertEquals(MASKED_INCOME_TEXT, (null as Int?).maskIncomeInt(privacy.isHidden))
+
+        privacy.updateHidden(false)
+        assertFalse(privacy.isHidden)
+        assertEquals("¥1,234.56", "¥1,234.56".maskIncome(privacy.isHidden))
     }
 }

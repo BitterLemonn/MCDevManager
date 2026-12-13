@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBar
+import com.lemon.mcdevmanagermp.ui.components.IncomeVisibilityToggleButton
 import com.lemon.mcdevmanagermp.ui.pages.analyze.dayDetail.DayDetailAction
 import com.lemon.mcdevmanagermp.ui.pages.analyze.dayDetail.DayDetailMetricType
 import com.lemon.mcdevmanagermp.ui.pages.analyze.dayDetail.DayDetailState
@@ -73,6 +74,7 @@ internal fun DayDetailExpandedLayout(
             collapseFraction = collapseFraction,
             onBack = onBack,
             actions = {
+                IncomeVisibilityToggleButton(tint = colors.textColor)
                 if (state.selectedIIDs.isNotEmpty()) {
                     IconButton(onClick = { onAction(DayDetailAction.RefreshData) }) {
                         Icon(

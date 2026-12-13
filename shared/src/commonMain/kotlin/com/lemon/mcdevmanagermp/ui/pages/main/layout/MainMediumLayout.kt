@@ -8,6 +8,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.ui.components.ExpandableNavigateItem
 import com.lemon.mcdevmanagermp.ui.components.IncomeManagementCard
+import com.lemon.mcdevmanagermp.ui.components.IncomeVisibilityToggleButton
 import com.lemon.mcdevmanagermp.ui.components.MailboxCard
 import com.lemon.mcdevmanagermp.ui.components.MultiLevelRankingCard
 import com.lemon.mcdevmanagermp.ui.components.ProfitCard
@@ -207,17 +209,19 @@ internal fun MediumHomeTabContent(
             )
 
             Column(modifier = Modifier.fillMaxWidth().padding(top = statusBarTop).padding(16.dp)) {
-                Box(
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.CenterEnd
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "Hi, ${userNickname ?: "开发者"}!",
                         fontWeight = FontWeight.Bold,
                         fontSize = MaterialTheme.typography.headlineMedium.fontSize,
                         color = colors.onPrimary,
-                        modifier = Modifier.padding(end = 8.dp)
+                        modifier = Modifier.padding(end = 4.dp)
                     )
+                    IncomeVisibilityToggleButton(tint = colors.onPrimary)
                 }
 
                 Spacer(Modifier.height(16.dp))

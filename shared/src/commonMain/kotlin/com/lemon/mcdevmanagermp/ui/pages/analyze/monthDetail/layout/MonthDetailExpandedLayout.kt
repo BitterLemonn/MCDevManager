@@ -34,6 +34,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBar
+import com.lemon.mcdevmanagermp.ui.components.IncomeVisibilityToggleButton
+import com.lemon.mcdevmanagermp.ui.components.LocalIncomePrivacy
+import com.lemon.mcdevmanagermp.ui.components.maskIncome
 import com.lemon.mcdevmanagermp.ui.pages.analyze.dayDetail.layout.PlatformToggle
 import com.lemon.mcdevmanagermp.ui.pages.analyze.monthDetail.MonthDetailAction
 import com.lemon.mcdevmanagermp.ui.pages.analyze.monthDetail.MonthDetailState
@@ -72,6 +75,7 @@ internal fun MonthDetailExpandedLayout(
             collapseFraction = collapseFraction,
             onBack = onBack,
             actions = {
+                IncomeVisibilityToggleButton()
                 IconButton(onClick = { onAction(MonthDetailAction.RefreshData) }) {
                     Icon(
                         imageVector = Icons.Filled.Refresh,
@@ -158,14 +162,15 @@ internal fun MonthDetailExpandedLayout(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        val isIncomeHidden = LocalIncomePrivacy.current.isHidden
                         val totalDiamond = state.monthData.sumOf { it.totalDiamond }
                         val totalPoints = state.monthData.sumOf { it.totalPoints }
                         val totalDownloads = state.monthData.sumOf { it.downloadNum }
                         val totalMau = state.monthData.maxOfOrNull { it.mau } ?: 0
 
-                        SummaryStatCard("总钻石收益", formatNum(totalDiamond))
+                        SummaryStatCard("总钻石收益", formatNum(totalDiamond).maskIncome(isIncomeHidden))
                         if (state.platform != "lobby") {
-                            SummaryStatCard("总绿宝石收益", formatNum(totalPoints))
+                            SummaryStatCard("总绿宝石收益", formatNum(totalPoints).maskIncome(isIncomeHidden))
                             SummaryStatCard("总下载量", formatNum(totalDownloads))
                             SummaryStatCard("最高月活", formatNum(totalMau))
                         }
