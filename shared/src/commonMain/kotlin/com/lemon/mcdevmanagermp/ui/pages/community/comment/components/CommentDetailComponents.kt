@@ -841,11 +841,6 @@ internal fun CommentEmptyDetailWorkspace(
                             value = summary.serverTotalCount.formatGrouped(),
                             modifier = Modifier.weight(1f)
                         )
-                        FinanceMetricTile(
-                            label = "已载待回复",
-                            value = "${summary.loadedUnrepliedCount}",
-                            modifier = Modifier.weight(1f)
-                        )
                         summary.averageStars?.let { avg ->
                             FinanceMetricTile(
                                 label = "均分",

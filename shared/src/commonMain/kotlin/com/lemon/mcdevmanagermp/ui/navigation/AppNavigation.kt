@@ -26,6 +26,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.lemon.mcdevmanagermp.ui.components.IncomePrivacyState
+import com.lemon.mcdevmanagermp.ui.components.LocalIncomePrivacy
 import com.lemon.mcdevmanagermp.ui.components.LocalSnackbarHostState
 import com.lemon.mcdevmanagermp.ui.components.LocalToastScope
 import com.lemon.mcdevmanagermp.ui.components.LocalWindowWidthSizeClass
@@ -45,11 +47,13 @@ fun AppNavigation(modifier: Modifier = Modifier) {
     // 此 scope 生命周期与整个导航树绑定，比任何子页面都长；
     // 用于驱动 showToast 中的 showSnackbar，避免页面销毁时正在显示的 Toast 被取消。
     val toastScope = rememberCoroutineScope()
+    val incomePrivacy = remember { IncomePrivacyState() }
     val colors = LocalAppColors.current
 
     CompositionLocalProvider(
         LocalSnackbarHostState provides snackbarHostState,
-        LocalToastScope provides toastScope
+        LocalToastScope provides toastScope,
+        LocalIncomePrivacy provides incomePrivacy
     ) {
         BoxWithConstraints(modifier = modifier) {
             val widthSizeClass = when {

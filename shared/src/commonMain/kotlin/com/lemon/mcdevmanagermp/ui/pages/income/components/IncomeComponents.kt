@@ -78,10 +78,13 @@ import com.lemon.mcdevmanagermp.ui.components.FinanceBadgeTone
 import com.lemon.mcdevmanagermp.ui.components.FinanceKeyValueRow
 import com.lemon.mcdevmanagermp.ui.components.FinanceMetricTile
 import com.lemon.mcdevmanagermp.ui.components.FinanceStatusBadge
+import com.lemon.mcdevmanagermp.ui.components.IncomeVisibilityToggleButton
+import com.lemon.mcdevmanagermp.ui.components.LocalIncomePrivacy
 import com.lemon.mcdevmanagermp.ui.components.formatCurrency
 import com.lemon.mcdevmanagermp.ui.components.formatCurrencyString
 import com.lemon.mcdevmanagermp.ui.components.formatDisplayMonth
 import com.lemon.mcdevmanagermp.ui.components.formatGrouped
+import com.lemon.mcdevmanagermp.ui.components.maskIncome
 import com.lemon.mcdevmanagermp.ui.components.resolveColors
 import com.lemon.mcdevmanagermp.ui.components.tabularNumbers
 import com.lemon.mcdevmanagermp.ui.pages.income.IncomeState
@@ -121,6 +124,7 @@ internal fun IncomeTopBar(
         collapseFraction = collapseFraction,
         onBack = onBack,
         actions = {
+            IncomeVisibilityToggleButton()
             IconButton(
                 onClick = onRefresh,
                 enabled = !isRefreshing
@@ -154,6 +158,7 @@ internal fun IncomeHeroSummaryCard(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
+    val isIncomeHidden = LocalIncomePrivacy.current.isHidden
     val summary = remember(state.currentList) {
         computePlatformSummary(state.currentList)
     }
@@ -199,7 +204,7 @@ internal fun IncomeHeroSummaryCard(
                             )
                         }
                         Text(
-                            text = state.unExtractedIncome.formatCurrencyString(),
+                            text = state.unExtractedIncome.formatCurrencyString().maskIncome(isIncomeHidden),
                             style = MaterialTheme.typography.headlineMedium.tabularNumbers(),
                             fontWeight = FontWeight.Bold,
                             color = colors.onPrimaryContainer,
@@ -223,7 +228,7 @@ internal fun IncomeHeroSummaryCard(
                 ) {
                     ClickableSummaryTile(
                         label = "未结算",
-                        amount = summary.unsettledTotal.formatCurrency(),
+                        amount = summary.unsettledTotal.formatCurrency().maskIncome(isIncomeHidden),
                         countText = "${summary.unsettledCount} 笔",
                         tone = FinanceBadgeTone.PRIMARY,
                         isSelected = state.statusFilter == IncomeStatusFilter.UNSETTLED,
@@ -240,7 +245,7 @@ internal fun IncomeHeroSummaryCard(
                     )
                     ClickableSummaryTile(
                         label = "结算中",
-                        amount = summary.processingTotal.formatCurrency(),
+                        amount = summary.processingTotal.formatCurrency().maskIncome(isIncomeHidden),
                         countText = "${summary.processingCount} 笔",
                         tone = FinanceBadgeTone.TERTIARY,
                         isSelected = state.statusFilter == IncomeStatusFilter.PROCESSING,
@@ -257,7 +262,7 @@ internal fun IncomeHeroSummaryCard(
                     )
                     ClickableSummaryTile(
                         label = "已打款",
-                        amount = summary.settledNetTotal.formatCurrency(),
+                        amount = summary.settledNetTotal.formatCurrency().maskIncome(isIncomeHidden),
                         countText = "${summary.settledCount} 笔实收",
                         tone = FinanceBadgeTone.SECONDARY,
                         isSelected = state.statusFilter == IncomeStatusFilter.SETTLED,
@@ -409,8 +414,9 @@ internal fun SettleActionBanner(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            val isIncomeHidden = LocalIncomePrivacy.current.isHidden
             Text(
-                text = "累计可提取 ${item.availableIncome.formatCurrencyString()}",
+                text = "累计可提取 ${item.availableIncome.formatCurrencyString().maskIncome(isIncomeHidden)}",
                 style = MaterialTheme.typography.bodySmall.tabularNumbers(),
                 color = colors.onSecondaryContainer.copy(alpha = 0.82f),
                 fontWeight = FontWeight.Medium
@@ -754,19 +760,20 @@ internal fun ExpandableIncomeRecordCard(
                 }
 
                 // 主金额对比行
+                val isIncomeHidden = LocalIncomePrivacy.current.isHidden
                 Row(
                     modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     FinanceMetricTile(
                         label = "当月税前收益",
-                        value = data.income.formatCurrencyString(),
+                        value = data.income.formatCurrencyString().maskIncome(isIncomeHidden),
                         valueColor = if (data.status == "未结算") colors.primary else colors.onSurface,
                         modifier = Modifier.weight(1f).fillMaxHeight()
                     )
                     FinanceMetricTile(
                         label = "实际到手净额",
-                        value = data.monthlyNetIncome.formatCurrencyString(),
+                        value = data.monthlyNetIncome.formatCurrencyString().maskIncome(isIncomeHidden),
                         valueColor = colors.onSurface,
                         modifier = Modifier.weight(1f).fillMaxHeight()
                     )
@@ -788,13 +795,13 @@ internal fun ExpandableIncomeRecordCard(
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = "消耗 ${data.totalDiamond.formatGrouped()} 钻石",
+                            text = "消耗 ${data.totalDiamond.formatGrouped().maskIncome(isIncomeHidden)} 钻石",
                             style = MaterialTheme.typography.bodySmall.tabularNumbers(),
                             color = colors.onSurfaceVariant
                         )
                     }
                     Text(
-                        text = "累计可提取 ${data.availableIncome.formatCurrencyString()}",
+                        text = "累计可提取 ${data.availableIncome.formatCurrencyString().maskIncome(isIncomeHidden)}",
                         style = MaterialTheme.typography.bodySmall.tabularNumbers(),
                         color = colors.onSurfaceVariant
                     )
@@ -927,8 +934,9 @@ internal fun IncomeMasterListItem(
                     )
                 }
             }
+            val isIncomeHidden = LocalIncomePrivacy.current.isHidden
             Text(
-                text = "净额 ${data.monthlyNetIncome.formatCurrencyString()} · ${data.totalDiamond.formatGrouped()} 钻",
+                text = "净额 ${data.monthlyNetIncome.formatCurrencyString().maskIncome(isIncomeHidden)} · ${data.totalDiamond.formatGrouped().maskIncome(isIncomeHidden)} 钻",
                 style = MaterialTheme.typography.bodySmall.tabularNumbers(),
                 color = secondaryTextColor,
                 maxLines = 1,
@@ -940,8 +948,9 @@ internal fun IncomeMasterListItem(
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            val isIncomeHidden = LocalIncomePrivacy.current.isHidden
             Text(
-                text = data.income.formatCurrencyString(),
+                text = data.income.formatCurrencyString().maskIncome(isIncomeHidden),
                 style = MaterialTheme.typography.titleSmall.tabularNumbers(),
                 fontWeight = FontWeight.Bold,
                 color = if (data.status == "未结算" && !selected) colors.primary else primaryTextColor
@@ -1027,13 +1036,14 @@ internal fun IncomeDetailPane(
                     }
 
                     // 三列核心数字卡片：首列采用纯色 primaryContainer + onPrimaryContainer
+                    val isIncomeHidden = LocalIncomePrivacy.current.isHidden
                     Row(
                         modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         FinanceMetricTile(
                             label = "当月税前收益",
-                            value = selectedIncome.income.formatCurrencyString(),
+                            value = selectedIncome.income.formatCurrencyString().maskIncome(isIncomeHidden),
                             labelColor = colors.onPrimaryContainer.copy(alpha = 0.8f),
                             valueColor = colors.onPrimaryContainer,
                             containerColor = colors.primaryContainer,
@@ -1041,12 +1051,12 @@ internal fun IncomeDetailPane(
                         )
                         FinanceMetricTile(
                             label = "实际到手净额",
-                            value = selectedIncome.monthlyNetIncome.formatCurrencyString(),
+                            value = selectedIncome.monthlyNetIncome.formatCurrencyString().maskIncome(isIncomeHidden),
                             modifier = Modifier.weight(1f).fillMaxHeight()
                         )
                         FinanceMetricTile(
                             label = "累计可提取",
-                            value = selectedIncome.availableIncome.formatCurrencyString(),
+                            value = selectedIncome.availableIncome.formatCurrencyString().maskIncome(isIncomeHidden),
                             modifier = Modifier.weight(1f).fillMaxHeight()
                         )
                     }
@@ -1100,27 +1110,28 @@ internal fun IncomeDetailPane(
                     )
                 }
 
+                val isIncomeHidden = LocalIncomePrivacy.current.isHidden
                 Row(
                     modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     FinanceMetricTile(
                         label = "未结算",
-                        value = summary.unsettledTotal.formatCurrency(),
+                        value = summary.unsettledTotal.formatCurrency().maskIncome(isIncomeHidden),
                         subLabel = "${summary.unsettledCount} 笔",
                         valueColor = colors.primary,
                         modifier = Modifier.weight(1f).fillMaxHeight()
                     )
                     FinanceMetricTile(
                         label = "结算中",
-                        value = summary.processingTotal.formatCurrency(),
+                        value = summary.processingTotal.formatCurrency().maskIncome(isIncomeHidden),
                         subLabel = "${summary.processingCount} 笔",
                         valueColor = colors.tertiary,
                         modifier = Modifier.weight(1f).fillMaxHeight()
                     )
                     FinanceMetricTile(
                         label = "已打款实收",
-                        value = summary.settledNetTotal.formatCurrency(),
+                        value = summary.settledNetTotal.formatCurrency().maskIncome(isIncomeHidden),
                         subLabel = "${summary.settledCount} 笔",
                         valueColor = colors.onSurface,
                         modifier = Modifier.weight(1f).fillMaxHeight()
@@ -1146,6 +1157,7 @@ internal fun IncomeBreakdownBlock(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
+    val isIncomeHidden = LocalIncomePrivacy.current.isHidden
     val taxVal = data.tax.toDoubleOrNull() ?: 0.0
     val hasDeductions = taxVal > 0.0 || data.techServiceFee > 0.0 || data.totalUsagePrice > 0.0
 
@@ -1173,22 +1185,22 @@ internal fun IncomeBreakdownBlock(
         }
         FinanceKeyValueRow(
             label = "当前月收益",
-            value = data.income.formatCurrencyString(),
+            value = data.income.formatCurrencyString().maskIncome(isIncomeHidden),
             valueColor = if (data.status == "未结算") colors.primary else colors.onSurface,
             bold = true
         )
         FinanceKeyValueRow(
             label = "消耗钻石",
-            value = "${data.totalDiamond.formatGrouped()} 钻石"
+            value = "${data.totalDiamond.formatGrouped().maskIncome(isIncomeHidden)} 钻石"
         )
         FinanceKeyValueRow(
             label = "激励金额",
-            value = data.incentiveIncome.formatCurrencyString()
+            value = data.incentiveIncome.formatCurrencyString().maskIncome(isIncomeHidden)
         )
         if (data.platform == "pe") {
             FinanceKeyValueRow(
                 label = "畅玩计划收益",
-                value = data.playPlanIncome.formatCurrencyString()
+                value = data.playPlanIncome.formatCurrencyString().maskIncome(isIncomeHidden)
             )
         }
 
@@ -1205,27 +1217,28 @@ internal fun IncomeBreakdownBlock(
         )
         FinanceKeyValueRow(
             label = "税费",
-            value = if (taxVal > 0.0) "-${taxVal.formatCurrency()}" else data.tax.formatCurrencyString(),
+            value = (if (taxVal > 0.0) "-${taxVal.formatCurrency()}" else data.tax.formatCurrencyString())
+                .maskIncome(isIncomeHidden),
             valueColor = if (taxVal > 0.0) colors.tertiary else colors.onSurfaceVariant
         )
         if (data.techServiceFee > 0.0) {
             FinanceKeyValueRow(
                 label = "技术服务费",
-                value = "-${data.techServiceFee.formatCurrency()}",
+                value = "-${data.techServiceFee.formatCurrency()}".maskIncome(isIncomeHidden),
                 valueColor = colors.tertiary
             )
         }
         if (data.totalUsagePrice > 0.0) {
             FinanceKeyValueRow(
                 label = "网络服成本",
-                value = "-${data.totalUsagePrice.formatCurrency()}",
+                value = "-${data.totalUsagePrice.formatCurrency()}".maskIncome(isIncomeHidden),
                 valueColor = colors.tertiary
             )
         }
         if (!hasDeductions) {
             FinanceKeyValueRow(
                 label = "其他扣费",
-                value = "¥0.00",
+                value = "¥0.00".maskIncome(isIncomeHidden),
                 valueColor = colors.onSurfaceVariant
             )
         }
@@ -1237,13 +1250,13 @@ internal fun IncomeBreakdownBlock(
 
         FinanceKeyValueRow(
             label = "实际到手净额",
-            value = data.monthlyNetIncome.formatCurrencyString(),
+            value = data.monthlyNetIncome.formatCurrencyString().maskIncome(isIncomeHidden),
             valueColor = colors.primary,
             bold = true
         )
         FinanceKeyValueRow(
             label = "累计可提取收益",
-            value = data.availableIncome.formatCurrencyString(),
+            value = data.availableIncome.formatCurrencyString().maskIncome(isIncomeHidden),
             valueColor = colors.onSurface,
             bold = true
         )
@@ -1362,18 +1375,19 @@ internal fun ApplyIncomeDetailDialog(
                 }
 
                 // 双列金额汇总块：税后实得采用纯色 primaryContainer
+                val isIncomeHidden = LocalIncomePrivacy.current.isHidden
                 Row(
                     modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     FinanceMetricTile(
                         label = "总可结算收益",
-                        value = first.availableIncome.formatCurrencyString(),
+                        value = first.availableIncome.formatCurrencyString().maskIncome(isIncomeHidden),
                         modifier = Modifier.weight(1f).fillMaxHeight()
                     )
                     FinanceMetricTile(
                         label = "总税后收益",
-                        value = totalTaxIncome.formatCurrency(),
+                        value = totalTaxIncome.formatCurrency().maskIncome(isIncomeHidden),
                         labelColor = colors.onPrimaryContainer.copy(alpha = 0.8f),
                         valueColor = colors.onPrimaryContainer,
                         containerColor = colors.primaryContainer,
@@ -1506,6 +1520,7 @@ private fun DialogAccountRow(label: String, value: String, colors: AppColors) {
 @Composable
 private fun ApplyDetailMonthlyItem(detail: ApplyIncomeDetailVO) {
     val colors = LocalAppColors.current
+    val isIncomeHidden = LocalIncomePrivacy.current.isHidden
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1523,50 +1538,51 @@ private fun ApplyDetailMonthlyItem(detail: ApplyIncomeDetailVO) {
                 color = colors.onSurface
             )
             Text(
-                text = "税后 ${detail.taxIncome.formatCurrencyString()}",
+                text = "税后 ${detail.taxIncome.formatCurrencyString().maskIncome(isIncomeHidden)}",
                 style = MaterialTheme.typography.labelLarge.tabularNumbers(),
                 fontWeight = FontWeight.Bold,
                 color = colors.primary
             )
         }
 
-        FinanceKeyValueRow("消耗钻石数", "${detail.totalDiamond.formatGrouped()} 钻石")
+        FinanceKeyValueRow("消耗钻石数", "${detail.totalDiamond.formatGrouped().maskIncome(isIncomeHidden)} 钻石")
         if (detail.extraInfo.advIncome > 0.0) {
-            FinanceKeyValueRow("广告计划收益", detail.extraInfo.advIncome.formatCurrency())
+            FinanceKeyValueRow("广告计划收益", detail.extraInfo.advIncome.formatCurrency().maskIncome(isIncomeHidden))
         }
-        FinanceKeyValueRow("分成后收益", detail.income.formatCurrencyString(), bold = true)
+        FinanceKeyValueRow("分成后收益", detail.income.formatCurrencyString().maskIncome(isIncomeHidden), bold = true)
         if ((detail.incentiveIncome.toDoubleOrNull() ?: 0.0) > 0.0) {
-            FinanceKeyValueRow("激励收益", detail.incentiveIncome.formatCurrencyString())
+            FinanceKeyValueRow("激励收益", detail.incentiveIncome.formatCurrencyString().maskIncome(isIncomeHidden))
         }
         if ((detail.playPlanIncome.toDoubleOrNull() ?: 0.0) > 0.0) {
-            FinanceKeyValueRow("畅玩计划收益", detail.playPlanIncome.formatCurrencyString())
+            FinanceKeyValueRow("畅玩计划收益", detail.playPlanIncome.formatCurrencyString().maskIncome(isIncomeHidden))
         }
 
         val taxVal = detail.tax.toDoubleOrNull() ?: 0.0
         val adjustVal = detail.adjustMoney.toDoubleOrNull() ?: 0.0
         FinanceKeyValueRow(
             label = "税费",
-            value = if (taxVal > 0.0) "-${taxVal.formatCurrency()}" else detail.tax.formatCurrencyString(),
+            value = (if (taxVal > 0.0) "-${taxVal.formatCurrency()}" else detail.tax.formatCurrencyString())
+                .maskIncome(isIncomeHidden),
             valueColor = if (taxVal > 0.0) colors.tertiary else colors.onSurfaceVariant
         )
         if (adjustVal != 0.0) {
             FinanceKeyValueRow(
                 label = "扣款",
-                value = detail.adjustMoney.formatCurrencyString(),
+                value = detail.adjustMoney.formatCurrencyString().maskIncome(isIncomeHidden),
                 valueColor = colors.tertiary
             )
         }
         if (detail.techServiceFee > 0.0) {
             FinanceKeyValueRow(
                 label = "技术服务费",
-                value = "-${detail.techServiceFee.formatCurrency()}",
+                value = "-${detail.techServiceFee.formatCurrency()}".maskIncome(isIncomeHidden),
                 valueColor = colors.tertiary
             )
         }
         if (detail.totalUsagePrice > 0.0) {
             FinanceKeyValueRow(
                 label = "网络服成本",
-                value = "-${detail.totalUsagePrice.formatCurrency()}",
+                value = "-${detail.totalUsagePrice.formatCurrency()}".maskIncome(isIncomeHidden),
                 valueColor = colors.tertiary
             )
         }

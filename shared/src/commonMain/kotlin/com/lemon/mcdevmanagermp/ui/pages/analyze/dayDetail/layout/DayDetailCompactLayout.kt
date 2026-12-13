@@ -43,6 +43,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.data.vo.netease.analyze.ResAnalyzeData
 import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBar
+import com.lemon.mcdevmanagermp.ui.components.IncomeVisibilityToggleButton
+import com.lemon.mcdevmanagermp.ui.components.LocalIncomePrivacy
+import com.lemon.mcdevmanagermp.ui.components.MASKED_INCOME_TEXT
 import com.lemon.mcdevmanagermp.ui.iconpack.BarChart
 import com.lemon.mcdevmanagermp.ui.iconpack.IconPack
 import com.lemon.mcdevmanagermp.ui.iconpack.LineChart
@@ -85,6 +88,7 @@ internal fun DayDetailCompactLayout(
             collapseFraction = collapseFraction,
             onBack = onBack,
             actions = {
+                IncomeVisibilityToggleButton(tint = colors.textColor)
                 if (state.selectedIIDs.isNotEmpty()) {
                     IconButton(onClick = { onAction(DayDetailAction.RefreshData) }) {
                         Icon(
@@ -433,6 +437,7 @@ private fun DateGroupCard(
     metricType: Int,
 ) {
     val colors = LocalAppColors.current
+    val hideIncome = LocalIncomePrivacy.current.isHidden
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -471,7 +476,7 @@ private fun DateGroupCard(
                             maxLines = 1
                         )
                         Text(
-                            text = formatMetricValue(item, metricType),
+                            text = formatMetricValue(item, metricType, hideIncome),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             color = color
@@ -499,8 +504,12 @@ internal fun buildResNameMap(state: DayDetailState): Map<String, String> {
 
 private fun formatMetricValue(
     data: ResAnalyzeData,
-    metricType: Int
+    metricType: Int,
+    hideIncome: Boolean = false,
 ): String {
+    if (hideIncome && (metricType == DayDetailMetricType.DIAMOND || metricType == DayDetailMetricType.POINTS)) {
+        return MASKED_INCOME_TEXT
+    }
     return when (metricType) {
         DayDetailMetricType.NEW_PURCHASE -> data.cntBuy.toString()
         DayDetailMetricType.DOWNLOAD -> data.downloadNum.toString()

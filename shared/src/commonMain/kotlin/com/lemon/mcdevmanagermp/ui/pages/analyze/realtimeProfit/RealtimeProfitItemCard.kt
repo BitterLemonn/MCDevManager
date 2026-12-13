@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.data.dto.netease.income.OneResRealtimeIncomeVO
+import com.lemon.mcdevmanagermp.ui.components.LocalIncomePrivacy
+import com.lemon.mcdevmanagermp.ui.components.maskIncome
 import com.lemon.mcdevmanagermp.ui.iconpack.IconPack
 import com.lemon.mcdevmanagermp.ui.iconpack.Mod
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
@@ -38,6 +40,7 @@ internal fun RealtimeProfitItemCard(
     isSelected: Boolean = false
 ) {
     val colors = LocalAppColors.current
+    val isIncomeHidden = LocalIncomePrivacy.current.isHidden
 
     val showDiamond = data.totalDiamonds > 0 || (data.totalDiamonds == 0 && data.totalPoints == 0)
     val showPoint = data.totalPoints > 0 || (data.totalDiamonds == 0 && data.totalPoints == 0)
@@ -93,7 +96,7 @@ internal fun RealtimeProfitItemCard(
                             horizontalArrangement = Arrangement.End
                         ) {
                             Text(
-                                text = "${data.totalDiamonds}",
+                                text = "${data.totalDiamonds}".maskIncome(isIncomeHidden),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.textColor
@@ -112,7 +115,7 @@ internal fun RealtimeProfitItemCard(
                             horizontalArrangement = Arrangement.End
                         ) {
                             Text(
-                                text = "${data.totalPoints}",
+                                text = "${data.totalPoints}".maskIncome(isIncomeHidden),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.textColor

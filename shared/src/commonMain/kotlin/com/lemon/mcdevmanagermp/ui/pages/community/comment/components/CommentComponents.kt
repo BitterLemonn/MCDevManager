@@ -214,8 +214,8 @@ internal fun CommentOverviewHeroCard(
                             color = colors.onPrimaryContainer
                         )
                         Text(
-                            text = "已加载 ${summary.loadedCount} 条 · ${state.sortOrder.label}",
-                            style = MaterialTheme.typography.labelMedium.tabularNumbers(),
+                            text = state.sortOrder.label,
+                            style = MaterialTheme.typography.labelMedium,
                             color = colors.onPrimaryContainer.copy(alpha = 0.78f),
                             modifier = Modifier.padding(bottom = 4.dp),
                             maxLines = 1,
@@ -337,47 +337,47 @@ internal fun CommentCompactHeroBanner(
             )
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            val loadedDesc = buildString {
-                append("已载入 ${summary.loadedCount} 条")
+        if (state.filterStars.isNotEmpty() || summary.averageStars != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 if (state.filterStars.isNotEmpty()) {
-                    append(" · 星级命中 ${summary.displayedCount} 条")
-                }
-            }
-            Text(
-                text = loadedDesc,
-                style = MaterialTheme.typography.labelSmall.tabularNumbers(),
-                color = colors.onPrimaryContainer.copy(alpha = 0.76f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            summary.averageStars?.let { avg ->
-                Spacer(Modifier.width(8.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(colors.onPrimaryContainer.copy(alpha = 0.12f))
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Star,
-                        contentDescription = null,
-                        tint = colors.gold,
-                        modifier = Modifier.size(12.dp)
-                    )
                     Text(
-                        text = "均分 ${avg.formatDecimal(1)}",
+                        text = "星级命中 ${summary.displayedCount} 条",
                         style = MaterialTheme.typography.labelSmall.tabularNumbers(),
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.onPrimaryContainer
+                        color = colors.onPrimaryContainer.copy(alpha = 0.76f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+                summary.averageStars?.let { avg ->
+                    Spacer(Modifier.width(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(colors.onPrimaryContainer.copy(alpha = 0.12f))
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Star,
+                            contentDescription = null,
+                            tint = colors.gold,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Text(
+                            text = "均分 ${avg.formatDecimal(1)}",
+                            style = MaterialTheme.typography.labelSmall.tabularNumbers(),
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onPrimaryContainer
+                        )
+                    }
                 }
             }
         }
@@ -1562,8 +1562,8 @@ internal fun CommentListFooter(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = "加载更多（已加载 ${state.commentList.size} / ${state.totalCount}）",
-                        style = MaterialTheme.typography.labelMedium.tabularNumbers(),
+                        text = "加载更多",
+                        style = MaterialTheme.typography.labelMedium,
                         color = colors.onSurfaceVariant
                     )
                 }
@@ -1571,8 +1571,8 @@ internal fun CommentListFooter(
 
             state.displayedComments.isNotEmpty() -> {
                 Text(
-                    text = "已加载全部 ${state.totalCount.formatGrouped()} 条评论",
-                    style = MaterialTheme.typography.labelMedium.tabularNumbers(),
+                    text = "已加载全部评论",
+                    style = MaterialTheme.typography.labelMedium,
                     color = colors.onSurfaceVariant
                 )
             }

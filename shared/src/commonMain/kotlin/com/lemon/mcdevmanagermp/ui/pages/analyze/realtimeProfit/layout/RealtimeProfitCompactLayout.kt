@@ -37,6 +37,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBar
+import com.lemon.mcdevmanagermp.ui.components.IncomeVisibilityToggleButton
+import com.lemon.mcdevmanagermp.ui.components.LocalIncomePrivacy
+import com.lemon.mcdevmanagermp.ui.components.maskIncome
 import com.lemon.mcdevmanagermp.ui.iconpack.Calendar
 import com.lemon.mcdevmanagermp.ui.iconpack.IconPack
 import com.lemon.mcdevmanagermp.ui.pages.analyze.realtimeProfit.RealtimeProfitAction
@@ -84,6 +87,7 @@ internal fun RealtimeProfitCompactLayout(
             collapseFraction = collapseFraction,
             onBack = onBack,
             actions = {
+                IncomeVisibilityToggleButton()
                 IconButton(onClick = { onAction(RealtimeProfitAction.ToggleDateSelector) }) {
                     Icon(
                         imageVector = IconPack.Calendar,
@@ -174,6 +178,7 @@ internal fun SummaryCard(
     totalPoints: Int
 ) {
     val colors = LocalAppColors.current
+    val isIncomeHidden = LocalIncomePrivacy.current.isHidden
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -194,7 +199,7 @@ internal fun SummaryCard(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "$totalDiamond",
+                    text = "$totalDiamond".maskIncome(isIncomeHidden),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = colors.textColor
@@ -220,7 +225,7 @@ internal fun SummaryCard(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "$totalPoints",
+                    text = "$totalPoints".maskIncome(isIncomeHidden),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = colors.textColor

@@ -45,6 +45,9 @@ import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.data.dto.netease.income.OneResRealtimeIncomeOrder
 import com.lemon.mcdevmanagermp.data.dto.netease.income.OneResRealtimeIncomeVO
 import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBar
+import com.lemon.mcdevmanagermp.ui.components.IncomeVisibilityToggleButton
+import com.lemon.mcdevmanagermp.ui.components.LocalIncomePrivacy
+import com.lemon.mcdevmanagermp.ui.components.maskIncome
 import com.lemon.mcdevmanagermp.ui.iconpack.Calendar
 import com.lemon.mcdevmanagermp.ui.iconpack.IconPack
 import com.lemon.mcdevmanagermp.ui.pages.analyze.realtimeProfit.RealtimeProfitAction
@@ -94,6 +97,7 @@ internal fun RealtimeProfitExpandedLayout(
             collapseFraction = 0f,
             onBack = onBack,
             actions = {
+                IncomeVisibilityToggleButton()
                 IconButton(onClick = { onAction(RealtimeProfitAction.ToggleDateSelector) }) {
                     Icon(
                         imageVector = IconPack.Calendar,
@@ -280,13 +284,14 @@ private fun ExpandedOrderDetail(
                         color = colors.onSurfaceVariant
                     )
                     Spacer(Modifier.height(8.dp))
+                    val isIncomeHidden = LocalIncomePrivacy.current.isHidden
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "${data.totalDiamonds}",
+                                text = "${data.totalDiamonds}".maskIncome(isIncomeHidden),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.primary
@@ -300,7 +305,7 @@ private fun ExpandedOrderDetail(
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "${data.totalPoints}",
+                                text = "${data.totalPoints}".maskIncome(isIncomeHidden),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.primary
@@ -345,6 +350,7 @@ private fun ExpandedOrderDetail(
 @Composable
 private fun OrderItemCard(order: OneResRealtimeIncomeOrder) {
     val colors = LocalAppColors.current
+    val isIncomeHidden = LocalIncomePrivacy.current.isHidden
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -367,7 +373,7 @@ private fun OrderItemCard(order: OneResRealtimeIncomeOrder) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = formatOrderPrice(order.point, order.pointType),
+                    text = formatOrderPrice(order.point, order.pointType).maskIncome(isIncomeHidden),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant
                 )
