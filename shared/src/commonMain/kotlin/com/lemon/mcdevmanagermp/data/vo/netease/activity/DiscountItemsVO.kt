@@ -5,29 +5,29 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class DiscountItemsVO(
-    val items: List<DiscountItemVO>
+    val items: List<DiscountItemVO> = emptyList()
 )
 
 @Serializable
 data class DiscountItemVO(
     @SerialName("item_id")
-    val itemId: String,
+    val itemId: String = "",
     @SerialName("item_name")
-    val itemName: String,
+    val itemName: String = "",
     @SerialName("pri_type")
-    val priType: Int,
+    val priType: Int = 0,
     @SerialName("sub_type")
-    val subType: Int,
+    val subType: Int = 0,
     @SerialName("price")
-    val price: Int,
+    val price: Int = 0,
     @SerialName("price_type")
-    val priceType: String,
+    val priceType: String = "",
     @SerialName("discount_activity_discount")
-    val discountActivityDiscount: Int,
+    val discountActivityDiscount: Int = 0,
     @SerialName("discount_activity_partition_id")
-    val discountActivityPartitionId: String,
+    val discountActivityPartitionId: String = "",
     @SerialName("discount_activity_partition_status")
-    val discountActivityPartitionStatus: String,
+    val discountActivityPartitionStatus: String = "",
     @SerialName("discount_activity_status")
-    val discountActivityStatus: String,
+    val discountActivityStatus: String = "",
 )

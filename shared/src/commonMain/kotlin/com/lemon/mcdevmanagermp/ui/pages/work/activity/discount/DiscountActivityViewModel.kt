@@ -34,7 +34,23 @@ class DiscountActivityViewModel :
             val result = activityUseCase.loadDiscountActivity()
             val activity = result.activity
             if (activity == null) {
-                setState { copy(isLoading = false) }
+                setState {
+                    if (result.error == null) {
+                        copy(
+                            isLoading = false,
+                            activity = null,
+                            selectedModuleId = null,
+                            candidates = emptyList(),
+                            joinedItems = emptyList(),
+                            selectedItemIds = emptySet(),
+                            discount = 0,
+                            selectedPartitionId = null,
+                            intro = ""
+                        )
+                    } else {
+                        copy(isLoading = false)
+                    }
+                }
                 result.error?.let { sendEffect(DiscountActivityEffect.ShowToast("加载折扣特卖失败: $it")) }
                 return@launch
             }

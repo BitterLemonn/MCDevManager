@@ -10,7 +10,6 @@ import com.lemon.mcdevmanagermp.data.dto.netease.activity.JoinDiscountDTO
 import com.lemon.mcdevmanagermp.data.vo.netease.activity.ActivityCandidatesVO
 import com.lemon.mcdevmanagermp.data.vo.netease.activity.ActivityItemsVO
 import com.lemon.mcdevmanagermp.data.vo.netease.activity.ActivityReviewVO
-import com.lemon.mcdevmanagermp.data.vo.netease.activity.DiscountActivityVO
 import com.lemon.mcdevmanagermp.data.vo.netease.activity.DiscountCandidatesVO
 import com.lemon.mcdevmanagermp.data.vo.netease.activity.DiscountItemsVO
 import de.jensklingenberg.ktorfit.http.Body
@@ -18,6 +17,7 @@ import de.jensklingenberg.ktorfit.http.GET
 import de.jensklingenberg.ktorfit.http.POST
 import de.jensklingenberg.ktorfit.http.Path
 import de.jensklingenberg.ktorfit.http.Query
+import kotlinx.serialization.json.JsonElement
 
 interface ActivityApi {
 
@@ -59,10 +59,10 @@ interface ActivityApi {
     ): ResponseData<NoNeedData>
 
     /**
-     * 获取折扣特卖
+     * 获取折扣特卖（无进行中活动时 data 可能为 null / {} / []，使用 JsonElement 容错解析）
      */
     @GET("activities/discount_activities/current")
-    suspend fun getDiscountActivity(): ResponseData<DiscountActivityVO>
+    suspend fun getDiscountActivity(): ResponseData<JsonElement>
 
     /**
      * 获取能够参与折扣特卖的项目列表

@@ -1,8 +1,8 @@
 package com.lemon.mcdevmanagermp.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
@@ -10,16 +10,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -27,7 +30,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -35,23 +37,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 
 /**
- * 标签输入：聚焦弹出默认标签列表（可直接选择 / 输入筛选），回车 / 逗号仍可添加自定义标签；
- * 已选标签以可删除 Chip 展示。
+ * 标签输入：聚焦在输入框下方内联展开默认标签列表（可直接选择 / 输入筛选），
+ * 回车、逗号或点击右侧添加按钮均可添加自定义标签；已选标签以可删除 Chip 展示。
  *
  * - [suggestions] 为默认标签源；输入为空时展示全部（排除已选），输入时按包含筛选。
- * - 列表为 popover，**强制在输入框下方展开**（自定义 [Popup] 位置，不向上翻转，
- *   避免遮挡输入框上方的已选标签 Chip）；超长可下滑；点击项即选用并保持展开，便于连续选择多个。
+ * - 建议列表采用同窗口内联面板，避免移动端软键盘触摸被独立 Popup 窗口误判为外部点击而触发失焦；
+ *   超长可内部滚动，点击项即选用并保持展开，便于连续选择多个。
  * - [readOnly]=true 时仅以 Chip 展示已选标签，隐藏输入框与删除按钮。
  */
 @Composable
@@ -69,13 +67,11 @@ fun TagInputField(
     readOnly: Boolean = false
 ) {
     val colors = LocalAppColors.current
-    val density = LocalDensity.current
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
     var input by remember { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
-    var fieldWidthPx by remember { mutableIntStateOf(0) }
 
     if (readOnly) {
         Column(modifier = modifier.fillMaxWidth()) {
@@ -111,15 +107,18 @@ fun TagInputField(
         base.filter { it !in tags }.distinct()
     }
 
-    fun commit() {
+    fun commit(source: String = input) {
         if (allowCustom) {
-            val token = input.trim().trimEnd(',', '，', '\n').trim()
-            if (token.isNotEmpty()) onAdd(token)
+            source.split(',', '，', '\n')
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .forEach { onAdd(it) }
         }
         input = ""
     }
 
     val menuOpen = expanded && displayList.isNotEmpty()
+    val canQuickAdd = allowCustom && input.isNotBlank()
 
     Column(modifier = modifier.fillMaxWidth()) {
         FieldLabel(text = label, required = required)
@@ -146,68 +145,82 @@ fun TagInputField(
             }
         }
         Spacer(Modifier.height(6.dp))
-        Box(modifier = Modifier.onSizeChanged { fieldWidthPx = it.width }) {
-            OutlinedTextField(
-                value = input,
-                onValueChange = { raw ->
-                    if (raw.endsWith(',') || raw.endsWith('，') || raw.endsWith('\n')) {
-                        commit()
-                    } else {
-                        input = raw
+        OutlinedTextField(
+            value = input,
+            onValueChange = { raw ->
+                if (raw.endsWith(',') || raw.endsWith('，') || raw.endsWith('\n')) {
+                    commit(raw)
+                } else {
+                    input = raw
+                    if (displayList.isNotEmpty()) expanded = true
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester)
+                .onFocusChanged { expanded = it.isFocused },
+            singleLine = true,
+            placeholder = { Text(placeholder) },
+            trailingIcon = when {
+                canQuickAdd -> {
+                    {
+                        IconButton(onClick = { commit() }) {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = "添加标签",
+                                tint = colors.primary
+                            )
+                        }
                     }
-                },
+                }
+
+                displayList.isNotEmpty() -> {
+                    {
+                        IconButton(onClick = { expanded = !expanded }) {
+                            Icon(
+                                imageVector = if (menuOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                                contentDescription = if (menuOpen) "收起推荐标签" else "展开推荐标签",
+                                tint = colors.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                else -> null
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = {
+                commit()
+                expanded = false
+                keyboard?.hide()
+                focusManager.clearFocus()
+            })
+        )
+        if (menuOpen) {
+            Spacer(Modifier.height(4.dp))
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .focusRequester(focusRequester)
-                    .onFocusChanged { expanded = it.isFocused },
-                singleLine = true,
-                placeholder = { Text(placeholder) },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = {
-                    commit()
-                    keyboard?.hide()
-                })
-            )
-            // 默认标签弹出列表：强制在输入框下方展开（不向上翻转，避免遮挡上方已选标签）
-            if (menuOpen) {
-                val menuWidth = with(density) { fieldWidthPx.toDp() }
-                Popup(
-                    popupPositionProvider = BelowAnchorPositionProvider,
-                    // 通过清除输入框焦点间接触发 onFocusChanged(false) → expanded=false 关闭菜单。
-                    // 这样关闭时一定伴随失焦，再次点击输入框能重新聚焦展开（避免“关闭后无法重新展开”）。
-                    onDismissRequest = { focusManager.clearFocus() },
-                    properties = PopupProperties(
-                        focusable = false,
-                        dismissOnBackPress = true,
-                        dismissOnClickOutside = true
-                    )
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .width(menuWidth)
-                            .heightIn(max = 220.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        color = colors.scheme.surface,
-                        tonalElevation = 3.dp,
-                        shadowElevation = 6.dp
-                    ) {
-                        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                            displayList.forEach { tag ->
-                                DropdownMenuItem(
-                                    text = { Text(tag) },
-                                    onClick = {
-                                        onAdd(tag)
-                                        input = ""
-                                        focusRequester.requestFocus()
-                                    }
-                                )
+                    .heightIn(max = 220.dp),
+                shape = RoundedCornerShape(8.dp),
+                color = colors.scheme.surface,
+                tonalElevation = 3.dp,
+                shadowElevation = 2.dp,
+                border = BorderStroke(1.dp, colors.outlineVariant)
+            ) {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    displayList.forEach { tag ->
+                        DropdownMenuItem(
+                            text = { Text(tag) },
+                            onClick = {
+                                onAdd(tag)
+                                input = ""
+                                focusRequester.requestFocus()
                             }
-                        }
+                        )
                     }
                 }
             }
         }
     }
 }
-
-// BelowAnchorPositionProvider 已提取至同包 PopupPosition.kt，供向下展开的下拉共用。
