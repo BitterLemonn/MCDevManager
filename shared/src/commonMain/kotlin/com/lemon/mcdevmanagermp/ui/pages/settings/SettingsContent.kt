@@ -324,7 +324,7 @@ private fun SettingsListPage(
                 iconVector = IconPack.Feedback,
                 title = "反馈",
                 subtitle = "提交 Bug 或功能建议",
-                onClick = { openUrl("https://github.com/BitterLemonn/McDevManagerMP/issues") }
+                onClick = { openUrl("https://github.com/BitterLemonn/MCDevManager/issues") }
             )
 
             HorizontalDivider(
@@ -337,7 +337,7 @@ private fun SettingsListPage(
                 iconVector = IconPack.Star,
                 title = "给个星星",
                 subtitle = "在 GitHub 上为项目点个 Star",
-                onClick = { openUrl("https://github.com/BitterLemonn/McDevManager") }
+                onClick = { openUrl("https://github.com/BitterLemonn/MCDevManager") }
             )
 
             HorizontalDivider(
