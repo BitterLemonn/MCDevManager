@@ -6,6 +6,7 @@ import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceData
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.WorkManageScope
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.WorkManageState
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.WorkStatusFilter
+import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.layout.component.buildCompactWorkTimeLabel
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.layout.component.buildWorkTimeEntries
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.splitCardActions
 import kotlin.test.Test
@@ -171,5 +172,35 @@ class WorkManageUiLogicTest {
             onlineTime = "UNKNOWN"
         )
         assertEquals(listOf("创建 2026-10-01"), buildWorkTimeEntries(draftOnly))
+    }
+
+    @Test
+    fun buildCompactWorkTimeLabelPrioritizesKeyDateByStatus() {
+        val online = ResourceData(
+            itemId = "460020",
+            status = WorkItemStatusEnum.ONLINE.des,
+            createTime = "2026-10-01 12:00:00",
+            applyReviewTime = "2026-10-03 18:30:00",
+            onlineTime = "2026-10-05 10:00:00"
+        )
+        assertEquals("上线 2026-10-05", buildCompactWorkTimeLabel(online))
+
+        val reviewing = ResourceData(
+            itemId = "460021",
+            status = WorkItemStatusEnum.REVIEWING.des,
+            createTime = "2026-10-01 12:00:00",
+            applyReviewTime = "2026-10-03 18:30:00",
+            onlineTime = "UNKNOWN"
+        )
+        assertEquals("提审 2026-10-03", buildCompactWorkTimeLabel(reviewing))
+
+        val draft = ResourceData(
+            itemId = "460022",
+            status = WorkItemStatusEnum.INIT.des,
+            createTime = "2026-10-01 12:00:00",
+            applyReviewTime = "2026-10-03 18:30:00",
+            onlineTime = "UNKNOWN"
+        )
+        assertEquals("创建 2026-10-01", buildCompactWorkTimeLabel(draft))
     }
 }

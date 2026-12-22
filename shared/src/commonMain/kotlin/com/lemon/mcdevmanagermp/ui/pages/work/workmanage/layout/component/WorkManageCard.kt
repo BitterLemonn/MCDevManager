@@ -320,7 +320,7 @@ internal fun WorkManageCard(
  * 卡片悬浮菜单项：圆角内嵌高亮行，与卡片视觉语言保持一致。
  */
 @Composable
-private fun WorkCardMenuRow(
+internal fun WorkCardMenuRow(
     label: String,
     icon: ImageVector,
     onClick: () -> Unit,
@@ -520,7 +520,7 @@ private fun CardSubtleActionButton(
     }
 }
 
-private fun actionIcon(action: WorkItemActionEnum): ImageVector = when (action) {
+internal fun actionIcon(action: WorkItemActionEnum): ImageVector = when (action) {
     WorkItemActionEnum.SUBMIT_REVIEW,
     WorkItemActionEnum.SUBMIT_SELF_TEST -> Icons.Default.Check
 
@@ -536,7 +536,7 @@ private fun actionIcon(action: WorkItemActionEnum): ImageVector = when (action) 
     WorkItemActionEnum.VIEW_DETAIL -> IconPack.Show
 }
 
-private fun priceText(price: Int, priceType: String): String {
+internal fun priceText(price: Int, priceType: String): String {
     if (price <= 0) return "免费"
     val unit = priceTypeLabel(priceType)
     return if (unit.isEmpty()) "$price" else "$price $unit"
@@ -555,12 +555,12 @@ internal fun buildWorkTimeEntries(item: ResourceData): List<String> = buildList 
     }
 }
 
-private fun isValidTime(raw: String): Boolean {
+internal fun isValidTime(raw: String): Boolean {
     val trimmed = raw.trim()
     return trimmed.isNotEmpty() && !trimmed.equals("UNKNOWN", ignoreCase = true)
 }
 
-private fun formatDate(iso: String): String {
+internal fun formatDate(iso: String): String {
     val trimmed = iso.trim()
     if (trimmed.isEmpty() || trimmed.equals("UNKNOWN", ignoreCase = true)) return "—"
     return if (trimmed.length >= 10) trimmed.substring(0, 10) else trimmed
