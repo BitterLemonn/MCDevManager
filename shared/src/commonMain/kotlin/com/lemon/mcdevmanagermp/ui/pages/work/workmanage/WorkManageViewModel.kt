@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.lemon.mcdevmanagermp.data.common.AccountSession
 import com.lemon.mcdevmanagermp.data.common.AppContext
 import com.lemon.mcdevmanagermp.data.common.NetworkState
+import com.lemon.mcdevmanagermp.data.consts.SubmissionQuotaExceededException
 import com.lemon.mcdevmanagermp.data.consts.enums.PriceRankEnum
 import com.lemon.mcdevmanagermp.data.consts.enums.PriceTypeEnum
 import com.lemon.mcdevmanagermp.data.consts.enums.WorkItemActionEnum
@@ -19,6 +20,7 @@ import com.lemon.mcdevmanagermp.domain.work.WorkManageUseCase
 import com.lemon.mcdevmanagermp.ui.base.BaseViewModel
 import com.lemon.mcdevmanagermp.utils.Logger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
@@ -48,7 +50,15 @@ class WorkManageViewModel(
                     archiveAccount = account
                     setState { copy(archivedItemIds = emptySet(), isArchiveReady = false) }
                     if (generation != workListGeneration) {
-                        setState { copy(items = emptyList(), isLoading = false, isRefreshing = false) }
+                        setState {
+                            copy(
+                                items = emptyList(),
+                                submissionQuotas = emptyList(),
+                                quotaExceededMessage = null,
+                                isLoading = false,
+                                isRefreshing = false
+                            )
+                        }
                         if (account != null && hasRequestedWorks) loadWorks()
                     }
                     if (account == null) return@collectLatest
@@ -90,6 +100,7 @@ class WorkManageViewModel(
             is WorkManageAction.AppointOnline -> appointOnline(action.item, action.time)
             is WorkManageAction.LoadFeedback -> loadFeedback(action.item)
             WorkManageAction.DismissFeedback -> dismissFeedback()
+            WorkManageAction.DismissQuotaExceeded -> setState { copy(quotaExceededMessage = null) }
         }
     }
 
@@ -121,26 +132,53 @@ class WorkManageViewModel(
         hasRequestedWorks = true
         setState { copy(isLoading = !refreshing, isRefreshing = refreshing) }
         viewModelScope.launch {
-            val result = workManageUseCase.getWorkList()
+            val worksDeferred = async { workManageUseCase.getWorkList() }
+            val quotaDeferred = async { workManageUseCase.getSubmissionQuota("pe") }
+            val result = worksDeferred.await()
+            val quotaResult = quotaDeferred.await()
             ensureActive()
             if (AppContext.accountState.value.generation != generation) return@launch
+            val latestQuotas = when (quotaResult) {
+                is NetworkState.Success -> quotaResult.data.orEmpty()
+                is NetworkState.Error -> state.value.submissionQuotas
+            }
             when (result) {
                 is NetworkState.Success -> setState {
                     copy(
                         isRefreshing = false,
                         isLoading = false,
-                        items = result.data.orEmpty()
+                        items = result.data.orEmpty(),
+                        submissionQuotas = latestQuotas
                     )
                 }
 
                 is NetworkState.Error -> {
-                    setState { copy(isRefreshing = false, isLoading = false) }
+                    setState {
+                        copy(
+                            isRefreshing = false,
+                            isLoading = false,
+                            submissionQuotas = latestQuotas
+                        )
+                    }
                     handleError(
                         result,
                         onNeedReLogin = { WorkManageEffect.NeedReLogin },
                         onShowToast = { WorkManageEffect.ShowToast(it) }
                     )
                 }
+            }
+        }
+    }
+
+    /** 单独刷新月度首次提审额度（用于提审超限报错后的即时同步）。 */
+    private fun refreshSubmissionQuota() {
+        val generation = AppContext.accountState.value.generation
+        viewModelScope.launch {
+            val quotaResult = workManageUseCase.getSubmissionQuota("pe")
+            ensureActive()
+            if (AppContext.accountState.value.generation != generation) return@launch
+            if (quotaResult is NetworkState.Success) {
+                setState { copy(submissionQuotas = quotaResult.data.orEmpty()) }
             }
         }
     }
@@ -231,11 +269,20 @@ class WorkManageViewModel(
                     refreshWorks()
                 }
 
-                is NetworkState.Error -> handleError(
-                    result,
-                    onNeedReLogin = { WorkManageEffect.NeedReLogin },
-                    onShowToast = { WorkManageEffect.ShowToast(it) }
-                )
+                is NetworkState.Error -> {
+                    if (action == WorkItemActionEnum.SUBMIT_REVIEW &&
+                        result.e is SubmissionQuotaExceededException
+                    ) {
+                        setState { copy(quotaExceededMessage = result.msg) }
+                        refreshSubmissionQuota()
+                    } else {
+                        handleError(
+                            result,
+                            onNeedReLogin = { WorkManageEffect.NeedReLogin },
+                            onShowToast = { WorkManageEffect.ShowToast(it) }
+                        )
+                    }
+                }
             }
         }
     }

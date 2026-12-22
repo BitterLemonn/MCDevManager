@@ -9,6 +9,7 @@ import com.lemon.mcdevmanagermp.data.vo.netease.resource.MCConstsCommonTitleData
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.MCConstsModSecondTypeData
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.MCConstsRecommendTagData
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceDetailVO
+import com.lemon.mcdevmanagermp.data.vo.netease.work.SubmissionQuotaItemVO
 import com.lemon.mcdevmanagermp.ui.components.ModSelectOption
 import com.lemon.mcdevmanagermp.utils.extension.IUiAction
 import com.lemon.mcdevmanagermp.utils.extension.IUiEffect
@@ -125,7 +126,13 @@ data class WorkDetailState(
 
     // —— 视频 ——
     val videos: List<VideoItem> = emptyList(),               // 宣传视频（video_info_list 回显 + 上传结果；上限 1）
-    val isUploadingVideo: Boolean = false                    // 视频上传中
+    val isUploadingVideo: Boolean = false,                   // 视频上传中
+
+    // —— 新作品月度首次提审额度 ——
+    val peSubmissionQuotas: List<SubmissionQuotaItemVO> = emptyList(),
+    val pcSubmissionQuotas: List<SubmissionQuotaItemVO> = emptyList(),
+    val showFirstReviewQuotaConfirm: Boolean = false,
+    val quotaExceededMessage: String? = null
 ) : IUiState {
     /**
      * 是否为存量绿宝石定价作品（以平台返回的原详情判定）。绿宝石定价已停止提交，
@@ -142,6 +149,13 @@ data class WorkDetailState(
 
     /** 前置模组隐藏「资源ID/模组码/资源版本」元数据，以及「是否加入我的山头专区」等常规开关。 */
     val showListingMeta: Boolean get() = !isPrerequisiteType
+
+    /**
+     * 是否属于新作品首次提审（提交进入正式审核后会消耗 1 次当月首次提审额度）。
+     * 新建模式默认视为新作品；已有作品仅在从未上架、从未过审且无历史提审记录时视为新作品。
+     */
+    val isFirstTimeReviewCandidate: Boolean
+        get() = detail?.isFirstTimeReviewCandidate() ?: true
 }
 
 sealed interface WorkDetailAction : IUiAction {
@@ -255,7 +269,10 @@ sealed interface WorkDetailAction : IUiAction {
     data class RemovePcChannelImage(val channelId: Int) : WorkDetailAction
 
     data object Save : WorkDetailAction              // 保存：仅保存并返回列表
-    data object SaveAndReview : WorkDetailAction     // 提审：保存成功后发起提审再返回
+    data object SaveAndReview : WorkDetailAction     // 提审：保存成功后发起提审再返回（新作品首次提审先弹额度提示）
+    data object ConfirmSaveAndReview : WorkDetailAction       // 确认新作品首次提审提示后执行提交
+    data object DismissFirstReviewQuotaConfirm : WorkDetailAction
+    data object DismissQuotaExceeded : WorkDetailAction
 }
 
 sealed interface WorkDetailEffect : IUiEffect {

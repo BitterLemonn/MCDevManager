@@ -8,6 +8,7 @@ import com.lemon.mcdevmanagermp.data.repository.ArchivedWorkRepositoryImpl
 import com.lemon.mcdevmanagermp.data.repository.ResourceRepositoryImpl
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceData
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceListVO
+import com.lemon.mcdevmanagermp.data.vo.netease.work.SubmissionQuotaVO
 import com.lemon.mcdevmanagermp.domain.resource.GetResourceListUseCase
 import com.lemon.mcdevmanagermp.domain.resource.ResourceRepository
 import com.lemon.mcdevmanagermp.domain.work.WorkManageUseCase
@@ -146,6 +147,9 @@ class ArchivedWorkPersistenceTest {
                 val items = loadWorks()
                 return NetworkState.Success(ResourceListVO(count = items.size, item = items))
             }
+
+            override suspend fun getSubmissionQuota(category: String): NetworkState<SubmissionQuotaVO> =
+                NetworkState.Success(SubmissionQuotaVO())
         }
         val workManageUseCase = WorkManageUseCase(GetResourceListUseCase(resourceRepository), resourceRepository)
         return WorkManageViewModel(archiveRepository, workManageUseCase)

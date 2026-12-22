@@ -71,6 +71,7 @@ import com.lemon.mcdevmanagermp.ui.components.FinanceBadgeTone
 import com.lemon.mcdevmanagermp.ui.components.FinanceShimmerBlock
 import com.lemon.mcdevmanagermp.ui.components.resolveColors
 import com.lemon.mcdevmanagermp.ui.components.tabularNumbers
+import com.lemon.mcdevmanagermp.ui.pages.work.CompactSubmissionQuotaBar
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.WorkManageScope
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.WorkManageState
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.WorkManageSummary
@@ -161,6 +162,11 @@ internal fun CompactWorkManageHeader(
                     summary = state.summary,
                     selectedFilter = state.statusFilter
                 )
+            }
+
+            // 本月新作品首次提审额度紧凑胶囊条
+            if (state.submissionQuotas.isNotEmpty()) {
+                CompactSubmissionQuotaBar(quotas = state.submissionQuotas)
             }
 
             // 已归档视图精简单行提示

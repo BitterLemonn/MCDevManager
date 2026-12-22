@@ -39,6 +39,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -63,6 +64,7 @@ import com.lemon.mcdevmanagermp.ui.components.FinanceBadgeTone
 import com.lemon.mcdevmanagermp.ui.components.FinanceSkeletonCard
 import com.lemon.mcdevmanagermp.ui.components.resolveColors
 import com.lemon.mcdevmanagermp.ui.components.tabularNumbers
+import com.lemon.mcdevmanagermp.ui.pages.work.SubmissionQuotaStrip
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.WorkManageScope
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.WorkManageState
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.WorkManageSummary
@@ -205,18 +207,25 @@ internal fun WorkManageOverviewCard(
                 }
             }
 
-            // 下方 2×2 可点击状态统计网格
+            // 下方 2×2 可点击状态统计网格与本月首次提审额度条
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 WorkManageStatusSummaryGrid(
                     summary = summary,
                     selectedFilter = state.statusFilter,
                     onSelectFilter = onSelectFilter
                 )
+                if (state.submissionQuotas.isNotEmpty()) {
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = colors.outlineVariant.copy(alpha = 0.5f)
+                    )
+                    SubmissionQuotaStrip(quotas = state.submissionQuotas)
+                }
             }
         }
     }

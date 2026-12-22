@@ -30,6 +30,7 @@ import com.lemon.mcdevmanagermp.data.vo.netease.user.OverviewVO
 import com.lemon.mcdevmanagermp.data.vo.netease.user.UserInfoVO
 import com.lemon.mcdevmanagermp.data.vo.netease.work.ReviewApplyResultVO
 import com.lemon.mcdevmanagermp.data.vo.netease.work.ReviewFeedbackVO
+import com.lemon.mcdevmanagermp.data.vo.netease.work.SubmissionQuotaVO
 import com.lemon.mcdevmanagermp.domain.analyze.AnalyzeRepository
 import com.lemon.mcdevmanagermp.domain.analyze.DayDetailConfig
 import com.lemon.mcdevmanagermp.domain.main.MainUseCase
@@ -436,6 +437,9 @@ private class FakeResourceRepository(
         itemId: String,
         content: AppointOnlineDTO
     ): NetworkState<NoNeedData> = error("unused")
+
+    override suspend fun getSubmissionQuota(category: String): NetworkState<SubmissionQuotaVO> =
+        error("unused")
 }
 
 /** computeMonthProfit 不访问用户接口 */

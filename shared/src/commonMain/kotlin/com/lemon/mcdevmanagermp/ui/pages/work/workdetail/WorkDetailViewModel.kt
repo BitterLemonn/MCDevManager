@@ -2,6 +2,7 @@ package com.lemon.mcdevmanagermp.ui.pages.work.workdetail
 
 import androidx.lifecycle.viewModelScope
 import com.lemon.mcdevmanagermp.data.common.NetworkState
+import com.lemon.mcdevmanagermp.data.consts.SubmissionQuotaExceededException
 import com.lemon.mcdevmanagermp.data.consts.enums.PE_PREREQUISITE_PRI_TYPE
 import com.lemon.mcdevmanagermp.data.consts.enums.PePriTypeEnum
 import com.lemon.mcdevmanagermp.data.consts.enums.PriceRankEnum
@@ -112,30 +113,35 @@ class WorkDetailViewModel :
             is WorkDetailAction.ToggleRelatedMod -> setState { copy(isRelatedMod = action.value) }
             is WorkDetailAction.ToggleRelatedPackType -> setState { copy(relatedIsMaster = action.value) }
             is WorkDetailAction.UpdateRelatedSearch -> setState { copy(relatedSearchKey = action.value) }
-            is WorkDetailAction.ToggleSyncPc -> setState {
-                val originallySynced = detail?.syncPcFlag == true
-                val resolvedType = resolvePcResourceType(
-                    syncPc = action.value,
-                    originallySynced = originallySynced,
-                    currentPcResourceType = pcResourceType,
-                    peResourceType = peResourceType,
-                    peOptions = peResourceTypeOptions,
-                    pcOptions = pcResourceTypeOptions
-                )
-                copy(
-                    syncPc = action.value,
-                    pcResourceType = resolvedType,
-                    pcResourceSubType = resolvePcResourceSubType(
+            is WorkDetailAction.ToggleSyncPc -> {
+                setState {
+                    val originallySynced = detail?.syncPcFlag == true
+                    val resolvedType = resolvePcResourceType(
                         syncPc = action.value,
                         originallySynced = originallySynced,
-                        pcResourceType = resolvedType,
-                        currentPcResourceSubType = pcResourceSubType,
+                        currentPcResourceType = pcResourceType,
                         peResourceType = peResourceType,
-                        peResourceSubType = peResourceSubType,
-                        peOptions = peResourceSubTypeOptions,
-                        pcOptions = pcResourceSubTypeOptions
+                        peOptions = peResourceTypeOptions,
+                        pcOptions = pcResourceTypeOptions
                     )
-                )
+                    copy(
+                        syncPc = action.value,
+                        pcResourceType = resolvedType,
+                        pcResourceSubType = resolvePcResourceSubType(
+                            syncPc = action.value,
+                            originallySynced = originallySynced,
+                            pcResourceType = resolvedType,
+                            currentPcResourceSubType = pcResourceSubType,
+                            peResourceType = peResourceType,
+                            peResourceSubType = peResourceSubType,
+                            peOptions = peResourceSubTypeOptions,
+                            pcOptions = pcResourceSubTypeOptions
+                        )
+                    )
+                }
+                if (action.value && state.value.isFirstTimeReviewCandidate && state.value.pcSubmissionQuotas.isEmpty()) {
+                    loadSubmissionQuotas(includePe = false, includePc = true)
+                }
             }
 
             // —— 授权信息 ——
@@ -289,6 +295,14 @@ class WorkDetailViewModel :
 
             WorkDetailAction.Save -> submit(alsoReview = false)
             WorkDetailAction.SaveAndReview -> submit(alsoReview = true)
+            WorkDetailAction.ConfirmSaveAndReview -> {
+                setState { copy(showFirstReviewQuotaConfirm = false) }
+                submit(alsoReview = true, skipFirstReviewConfirm = true)
+            }
+            WorkDetailAction.DismissFirstReviewQuotaConfirm ->
+                setState { copy(showFirstReviewQuotaConfirm = false) }
+            WorkDetailAction.DismissQuotaExceeded ->
+                setState { copy(quotaExceededMessage = null) }
         }
     }
 
@@ -406,6 +420,10 @@ class WorkDetailViewModel :
                         loadPcTagOptions()
                         // 加载账号前置模组功能开关（users/me.prerequisite_switch；失败静默）
                         loadPrerequisiteSwitch()
+                        // 非只读且尚未首次提审的新作品，预拉月度提审额度供提审确认提示展示
+                        if (!readOnly && d.isFirstTimeReviewCandidate()) {
+                            loadSubmissionQuotas(includePe = true, includePc = d.syncPcFlag)
+                        }
                     } else {
                         setState { copy(isLoading = false) }
                         sendEffect(WorkDetailEffect.ShowToast("获取详情失败"))
@@ -1101,12 +1119,33 @@ class WorkDetailViewModel :
 
     // ===== 提交保存（更新） =====
 
+    /** 加载新作品月度首次提审额度；失败静默处理，不阻塞编辑与提交。 */
+    private fun loadSubmissionQuotas(includePe: Boolean = true, includePc: Boolean = false) {
+        if (includePe) {
+            viewModelScope.launch {
+                val result = workDetailUseCase.getSubmissionQuota("pe")
+                if (result is NetworkState.Success) {
+                    setState { copy(peSubmissionQuotas = result.data.orEmpty()) }
+                }
+            }
+        }
+        if (includePc) {
+            viewModelScope.launch {
+                val result = workDetailUseCase.getSubmissionQuota("comp")
+                if (result is NetworkState.Success) {
+                    setState { copy(pcSubmissionQuotas = result.data.orEmpty()) }
+                }
+            }
+        }
+    }
+
     /** 新建模式：不加载详情，仅加载表单选项（默认标签 / mc_consts），进入空表单。 */
     private fun initNewWork() {
         setState { copy(isLoading = false, detail = null, itemId = "") }
         loadItemTags()
         loadPcTagOptions()
         loadPrerequisiteSwitch()
+        loadSubmissionQuotas(includePe = true, includePc = false)
     }
 
     /**
@@ -1142,11 +1181,18 @@ class WorkDetailViewModel :
                     sendEffect(WorkDetailEffect.NavigateBack)
                 }
 
-                is NetworkState.Error -> handleError(
-                    result,
-                    onNeedReLogin = { WorkDetailEffect.NeedReLogin },
-                    onShowToast = { WorkDetailEffect.ShowToast(it) }
-                )
+                is NetworkState.Error -> {
+                    if (alsoReview && result.e is SubmissionQuotaExceededException) {
+                        setState { copy(quotaExceededMessage = result.msg) }
+                        loadSubmissionQuotas(includePe = true, includePc = state.value.syncPc)
+                    } else {
+                        handleError(
+                            result,
+                            onNeedReLogin = { WorkDetailEffect.NeedReLogin },
+                            onShowToast = { WorkDetailEffect.ShowToast(it) }
+                        )
+                    }
+                }
             }
             setState { copy(isSubmitting = false, submittingMessage = "") }
         }
@@ -1157,7 +1203,7 @@ class WorkDetailViewModel :
      * [alsoReview]=true 时保存成功后继续调第3节 apply_review 发起提审。
      * 全流程成功后返回列表；保存成功但提审失败则停留并提示（数据已落库，可重试）。
      */
-    private fun submit(alsoReview: Boolean) {
+    private fun submit(alsoReview: Boolean, skipFirstReviewConfirm: Boolean = false) {
         val s = state.value
         if (s.isSubmitting) return
         if (s.isUploadingPeZip) {
@@ -1174,6 +1220,11 @@ class WorkDetailViewModel :
         }
         validateWorkDetail(s)?.let {
             sendEffect(WorkDetailEffect.ShowToast(it))
+            return
+        }
+        // 新作品首次提审前弹出月度额度与扣减规则确认提示
+        if (alsoReview && !skipFirstReviewConfirm && s.isFirstTimeReviewCandidate) {
+            setState { copy(showFirstReviewQuotaConfirm = true) }
             return
         }
         val detail = s.detail
@@ -1247,9 +1298,16 @@ class WorkDetailViewModel :
                             sendEffect(WorkDetailEffect.NavigateBack)
                         }
 
-                        is NetworkState.Error -> sendEffect(
-                            WorkDetailEffect.ShowToast("已保存，提审失败：${review.msg}")
-                        )
+                        is NetworkState.Error -> {
+                            if (review.e is SubmissionQuotaExceededException) {
+                                setState { copy(quotaExceededMessage = "作品已保存，但提审失败：${review.msg}") }
+                                loadSubmissionQuotas(includePe = true, includePc = currentS.syncPc)
+                            } else {
+                                sendEffect(
+                                    WorkDetailEffect.ShowToast("已保存，提审失败：${review.msg}")
+                                )
+                            }
+                        }
                     }
                 } else {
                     sendEffect(WorkDetailEffect.ShowToast("保存成功"))

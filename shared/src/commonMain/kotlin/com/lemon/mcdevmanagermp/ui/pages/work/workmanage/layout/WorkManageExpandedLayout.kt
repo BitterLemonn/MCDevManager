@@ -53,6 +53,7 @@ import com.lemon.mcdevmanagermp.data.consts.enums.WorkItemActionEnum
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceData
 import com.lemon.mcdevmanagermp.ui.components.FinanceSkeletonCard
 import com.lemon.mcdevmanagermp.ui.components.tabularNumbers
+import com.lemon.mcdevmanagermp.ui.pages.work.SubmissionQuotaSidebarCard
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.WorkManageAction
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.WorkManageScope
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.WorkManageState
@@ -202,6 +203,9 @@ internal fun WorkManageExpandedLayout(
                         onSelectFilter = { onAction(WorkManageAction.SelectStatusFilter(it)) }
                     )
                 }
+
+                // 本月新作品首次提审额度卡片
+                SubmissionQuotaSidebarCard(quotas = state.submissionQuotas)
 
                 // 纵向状态筛选菜单
                 Column(

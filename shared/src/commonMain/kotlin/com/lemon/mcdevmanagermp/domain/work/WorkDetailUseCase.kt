@@ -13,6 +13,7 @@ import com.lemon.mcdevmanagermp.data.vo.netease.resource.RequirementItemData
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceData
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceDetailVO
 import com.lemon.mcdevmanagermp.data.vo.netease.work.ReviewApplyResultVO
+import com.lemon.mcdevmanagermp.data.vo.netease.work.SubmissionQuotaItemVO
 import com.lemon.mcdevmanagermp.domain.resource.ResourceRepository
 
 /**
@@ -31,6 +32,14 @@ class WorkDetailUseCase(
 
     suspend fun getMCConsts(): NetworkState<MCConstsVO> {
         return resourceRepository.getMCConsts()
+    }
+
+    /** 查询指定端别的新作品月度首次提审额度（pe=手游，comp=端游）。 */
+    suspend fun getSubmissionQuota(category: String = "pe"): NetworkState<List<SubmissionQuotaItemVO>> {
+        return when (val result = resourceRepository.getSubmissionQuota(category)) {
+            is NetworkState.Success -> NetworkState.Success(result.data?.quotaList.orEmpty())
+            is NetworkState.Error -> NetworkState.Error(result.msg, result.e)
+        }
     }
 
     suspend fun getResourceList(
