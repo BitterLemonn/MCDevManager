@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -23,8 +24,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.NavigateBefore
+import androidx.compose.material.icons.automirrored.filled.NavigateNext
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.FilterAlt
@@ -40,7 +44,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -50,6 +56,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,6 +82,8 @@ import com.lemon.mcdevmanagermp.ui.pages.community.comment.CommentState
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.CommentTagOption
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.conflictTypeLabel
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.parseCommentConflict
+import com.lemon.mcdevmanagermp.ui.pages.community.components.CommunityLayoutMetrics
+import com.lemon.mcdevmanagermp.ui.pages.community.components.CommunityLayoutMode
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 import com.lemon.mcdevmanagermp.utils.extension.formatDecimal
 import com.lemon.mcdevmanagermp.utils.extension.toDateTimeString
@@ -80,6 +95,7 @@ import com.lemon.mcdevmanagermp.utils.extension.toDateTimeString
  * - 开发者回复与关联回复记录区
  * - 底部回复编辑区（100 字校验 + Emoji 自动过滤）
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CommentDetailWorkspace(
     comment: CommentData,
@@ -93,9 +109,15 @@ internal fun CommentDetailWorkspace(
     onFilterByWork: (String) -> Unit,
     onCopyText: (label: String, value: String) -> Unit,
     navBarBottom: Dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    layoutMode: CommunityLayoutMode = CommunityLayoutMode.COMPACT,
+    queuePositionText: String? = null,
+    onSelectPrev: (() -> Unit)? = null,
+    onSelectNext: (() -> Unit)? = null
 ) {
     val colors = LocalAppColors.current
+    val isExpanded = layoutMode == CommunityLayoutMode.EXPANDED
+    val isMedium = layoutMode == CommunityLayoutMode.MEDIUM
     val conflictInfo = remember(comment.id, comment.userComment, comment.commentTag) {
         if (comment.commentTag == CommentTagOption.CONFLICT.label || comment.userComment.trimStart().startsWith("{")) {
             parseCommentConflict(comment.userComment)
@@ -113,8 +135,88 @@ internal fun CommentDetailWorkspace(
             CollapsingTopBar(
                 title = comment.resName.ifBlank { "评论详情" },
                 collapseFraction = 0f,
-                onBack = onBack
+                onBack = onBack,
+                actions = {
+                    if (isMedium && (onSelectPrev != null || onSelectNext != null)) {
+                        if (!queuePositionText.isNullOrBlank()) {
+                            Text(
+                                text = queuePositionText,
+                                style = MaterialTheme.typography.labelSmall.tabularNumbers(),
+                                color = colors.onSurfaceVariant,
+                                modifier = Modifier.padding(end = 2.dp)
+                            )
+                        }
+                        IconButton(onClick = { onSelectPrev?.invoke() }, enabled = onSelectPrev != null) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
+                                contentDescription = "上一条",
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        IconButton(onClick = { onSelectNext?.invoke() }, enabled = onSelectNext != null) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.NavigateNext,
+                                contentDescription = "下一条",
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                }
             )
+        } else {
+            // Expanded 宽屏效率工具栏：标题与上一条/下一条队列导航
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = comment.resName.ifBlank { "评论详情" },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (!queuePositionText.isNullOrBlank()) {
+                    Text(
+                        text = queuePositionText,
+                        style = MaterialTheme.typography.labelSmall.tabularNumbers(),
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
+                if (onSelectPrev != null || onSelectNext != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        IconButton(
+                            onClick = { onSelectPrev?.invoke() },
+                            enabled = onSelectPrev != null,
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
+                                contentDescription = "上一条",
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = { onSelectNext?.invoke() },
+                            enabled = onSelectNext != null,
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.NavigateNext,
+                                contentDescription = "下一条",
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+            }
+            HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
         }
 
         Box(
@@ -126,11 +228,64 @@ internal fun CommentDetailWorkspace(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .widthIn(max = 820.dp)
+                    .widthIn(max = CommunityLayoutMetrics.DETAIL_MAX_READING_WIDTH_DP.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // Expanded 桌面宽屏直接平铺常用快捷操作按钮
+                if (isExpanded) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (comment.resName.isNotBlank()) {
+                            Surface(
+                                onClick = { onFilterByWork(comment.resName) },
+                                shape = RoundedCornerShape(8.dp),
+                                color = colors.primaryContainer.copy(alpha = 0.7f)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.FilterAlt,
+                                        contentDescription = null,
+                                        tint = colors.onPrimaryContainer,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "只看该组件",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.onPrimaryContainer
+                                    )
+                                }
+                            }
+                        }
+                        if (comment.uid.isNotBlank()) {
+                            DesktopCopyChip(
+                                label = "复制 UID",
+                                onClick = { onCopyText("玩家 UID", comment.uid) }
+                            )
+                        }
+                        if (comment.iid.isNotBlank()) {
+                            DesktopCopyChip(
+                                label = "复制模组 ID",
+                                onClick = { onCopyText("模组 ID", comment.iid) }
+                            )
+                        }
+                        if (comment.id.isNotBlank()) {
+                            DesktopCopyChip(
+                                label = "复制评论 ID",
+                                onClick = { onCopyText("评论 ID", comment.id) }
+                            )
+                        }
+                    }
+                }
+
                 // 1. 作品与状态上下文头卡
                 CommentWorkContextCard(
                     comment = comment,
@@ -145,6 +300,50 @@ internal fun CommentDetailWorkspace(
                         conflictInfo = conflictInfo,
                         onCopyText = onCopyText
                     )
+                }
+
+                // 日志文件提示（仅当服务端返回附带日志时展示）
+                if (comment.haveLogFile) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surfaceContainerHigh)
+                            .border(1.dp, colors.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.AttachFile,
+                            contentDescription = null,
+                            tint = colors.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = comment.feedbackLogFile.takeIf { it.isNotBlank() } ?: "玩家已附带日志文件",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (comment.feedbackLogFile.isNotBlank()) {
+                            Surface(
+                                onClick = { onCopyText("日志信息", comment.feedbackLogFile) },
+                                shape = RoundedCornerShape(6.dp),
+                                color = colors.primaryContainer
+                            ) {
+                                Text(
+                                    text = "复制",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
                 }
 
                 // 3. 开发者回复与关联回复记录区
@@ -173,11 +372,45 @@ internal fun CommentDetailWorkspace(
                     isReplying = isReplying,
                     onReplyTextChange = onReplyTextChange,
                     onSubmit = onSubmitReply,
-                    modifier = Modifier.widthIn(max = 820.dp)
+                    enableCtrlEnterSubmit = isExpanded,
+                    modifier = Modifier.widthIn(max = CommunityLayoutMetrics.DETAIL_MAX_READING_WIDTH_DP.dp)
                 )
             }
         } else if (navBarBottom > 0.dp) {
             Spacer(Modifier.height(navBarBottom))
+        }
+    }
+}
+
+@Composable
+private fun DesktopCopyChip(
+    label: String,
+    onClick: () -> Unit
+) {
+    val colors = LocalAppColors.current
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(8.dp),
+        color = colors.surfaceContainerHighest
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.ContentCopy,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(12.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false
+            )
         }
     }
 }
@@ -250,15 +483,15 @@ private fun CommentWorkContextCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (comment.commentTag.isNotBlank()) {
-                    FinanceStatusBadge(
-                        text = comment.commentTag,
-                        tone = commentTagTone(comment.commentTag)
-                    )
-                } else {
-                    Spacer(Modifier.width(1.dp))
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (comment.commentTag.isNotBlank()) {
+                        FinanceStatusBadge(
+                            text = comment.commentTag,
+                            tone = commentTagTone(comment.commentTag)
+                        )
+                    }
                 }
 
                 if (comment.resName.isNotBlank()) {
@@ -283,7 +516,9 @@ private fun CommentWorkContextCard(
                                 text = "只看该组件",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = colors.onPrimaryContainer
+                                color = colors.onPrimaryContainer,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -313,58 +548,133 @@ private fun CommentContentCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // 玩家身份与发布时间
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                CommentAuthorAvatar(
-                    nickname = comment.nickname,
-                    seed = comment.uid.ifBlank { comment.id },
-                    sizeDp = 42
-                )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = comment.nickname.ifBlank { "匿名玩家" },
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.onSurface
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable { onCopyText("玩家 UID", comment.uid) }
-                    ) {
-                        Text(
-                            text = "UID: ${comment.uid.ifBlank { "-" }}",
-                            style = MaterialTheme.typography.labelSmall.tabularNumbers(),
-                            color = colors.onSurfaceVariant
-                        )
-                        if (comment.uid.isNotBlank()) {
-                            Icon(
-                                imageVector = Icons.Filled.ContentCopy,
-                                contentDescription = "复制 UID",
-                                tint = colors.onSurfaceVariant,
-                                modifier = Modifier.size(11.dp)
+            // 玩家身份与发布时间（窄屏自动双行排布，避免昵称/UID 与星级挤压）
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val stackHeader = maxWidth.value < CommunityLayoutMetrics.DETAIL_HEADER_STACK_BREAKPOINT_DP
+                if (stackHeader) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            CommentAuthorAvatar(
+                                nickname = comment.nickname,
+                                seed = comment.uid.ifBlank { comment.id },
+                                sizeDp = 42
                             )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = comment.nickname.ifBlank { "匿名玩家" },
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .clickable { onCopyText("玩家 UID", comment.uid) }
+                                ) {
+                                    Text(
+                                        text = "UID: ${comment.uid.ifBlank { "-" }}",
+                                        style = MaterialTheme.typography.labelSmall.tabularNumbers(),
+                                        color = colors.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (comment.uid.isNotBlank()) {
+                                        Icon(
+                                            imageVector = Icons.Filled.ContentCopy,
+                                            contentDescription = "复制 UID",
+                                            tint = colors.onSurfaceVariant,
+                                            modifier = Modifier.size(11.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = comment.publishTime.toDateTimeString(),
+                                style = MaterialTheme.typography.labelSmall.tabularNumbers(),
+                                color = colors.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            FiveStarRow(starValue = comment.starValue)
                         }
                     }
-                }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CommentAuthorAvatar(
+                            nickname = comment.nickname,
+                            seed = comment.uid.ifBlank { comment.id },
+                            sizeDp = 42
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = comment.nickname.ifBlank { "匿名玩家" },
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable { onCopyText("玩家 UID", comment.uid) }
+                            ) {
+                                Text(
+                                    text = "UID: ${comment.uid.ifBlank { "-" }}",
+                                    style = MaterialTheme.typography.labelSmall.tabularNumbers(),
+                                    color = colors.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (comment.uid.isNotBlank()) {
+                                    Icon(
+                                        imageVector = Icons.Filled.ContentCopy,
+                                        contentDescription = "复制 UID",
+                                        tint = colors.onSurfaceVariant,
+                                        modifier = Modifier.size(11.dp)
+                                    )
+                                }
+                            }
+                        }
 
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = comment.publishTime.toDateTimeString(),
-                        style = MaterialTheme.typography.labelSmall.tabularNumbers(),
-                        color = colors.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    FiveStarRow(starValue = comment.starValue)
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = comment.publishTime.toDateTimeString(),
+                                style = MaterialTheme.typography.labelSmall.tabularNumbers(),
+                                color = colors.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            FiveStarRow(starValue = comment.starValue)
+                        }
+                    }
                 }
             }
 
@@ -390,46 +700,59 @@ private fun CommentContentCard(
                     .background(colors.surfaceContainerHighest.copy(alpha = 0.7f))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Filled.ThumbUp,
-                        contentDescription = null,
-                        tint = colors.onSurfaceVariant,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        text = "点赞 ${comment.goodCount}",
-                        style = MaterialTheme.typography.labelMedium.tabularNumbers(),
-                        color = colors.onSurfaceVariant
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.ThumbUp,
+                            contentDescription = null,
+                            tint = colors.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "点赞 ${comment.goodCount}",
+                            style = MaterialTheme.typography.labelMedium.tabularNumbers(),
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Reply,
+                            contentDescription = null,
+                            tint = colors.onSurfaceVariant,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = "回复 ${comment.commentedCount}",
+                            style = MaterialTheme.typography.labelMedium.tabularNumbers(),
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Reply,
-                        contentDescription = null,
-                        tint = colors.onSurfaceVariant,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Text(
-                        text = "回复 ${comment.commentedCount}",
-                        style = MaterialTheme.typography.labelMedium.tabularNumbers(),
-                        color = colors.onSurfaceVariant
-                    )
-                }
-                Spacer(Modifier.weight(1f))
                 Text(
                     text = "#${comment.id}",
                     style = MaterialTheme.typography.labelSmall.tabularNumbers(),
                     color = colors.onSurfaceVariant.copy(alpha = 0.75f),
-                    modifier = Modifier.clickable { onCopyText("评论 ID", comment.id) }
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onCopyText("评论 ID", comment.id) }
                 )
             }
         }
@@ -646,19 +969,24 @@ private fun CommentRepliesSection(
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
                                             text = sub.nickname.ifBlank { "匿名玩家" },
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = colors.onSurface
+                                            color = colors.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
                                         )
+                                        Spacer(Modifier.width(8.dp))
                                         Text(
                                             text = sub.publishTime.toDateTimeString(),
                                             style = MaterialTheme.typography.labelSmall.tabularNumbers(),
-                                            color = colors.onSurfaceVariant
+                                            color = colors.onSurfaceVariant,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                     Text(
@@ -687,6 +1015,7 @@ private fun CommentReplyComposer(
     isReplying: Boolean,
     onReplyTextChange: (String) -> Unit,
     onSubmit: () -> Unit,
+    enableCtrlEnterSubmit: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
@@ -727,24 +1056,50 @@ private fun CommentReplyComposer(
             minLines = 2,
             maxLines = 4,
             textStyle = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (enableCtrlEnterSubmit) {
+                        Modifier.onPreviewKeyEvent { event ->
+                            val isSubmitKey = event.type == KeyEventType.KeyDown &&
+                                (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
+                                (event.isCtrlPressed || event.isMetaPressed)
+                            if (isSubmitKey && canSubmit) {
+                                onSubmit()
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                    } else {
+                        Modifier
+                    }
+                )
         )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if (isOverLimit) {
-                    "已超出 ${charCount - COMMENT_REPLY_MAX_LENGTH} 字（$charCount/$COMMENT_REPLY_MAX_LENGTH）"
-                } else {
-                    "$charCount / $COMMENT_REPLY_MAX_LENGTH 字"
+                text = buildString {
+                    if (isOverLimit) {
+                        append("已超出 ${charCount - COMMENT_REPLY_MAX_LENGTH} 字（$charCount/$COMMENT_REPLY_MAX_LENGTH）")
+                    } else {
+                        append("$charCount / $COMMENT_REPLY_MAX_LENGTH 字")
+                    }
+                    if (enableCtrlEnterSubmit) {
+                        append(" · Ctrl+Enter 发送")
+                    }
                 },
                 style = MaterialTheme.typography.labelSmall.tabularNumbers(),
                 color = if (isOverLimit) colors.error else colors.onSurfaceVariant,
-                fontWeight = if (isOverLimit) FontWeight.SemiBold else FontWeight.Normal
+                fontWeight = if (isOverLimit) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
+            Spacer(Modifier.width(8.dp))
 
             Button(
                 onClick = onSubmit,
@@ -784,6 +1139,7 @@ private fun CommentReplyComposer(
 @Composable
 internal fun CommentEmptyDetailWorkspace(
     state: CommentState,
+    onClearFilters: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalAppColors.current
@@ -831,16 +1187,18 @@ internal fun CommentEmptyDetailWorkspace(
                     textAlign = TextAlign.Center
                 )
 
-                if (summary.loadedCount > 0) {
+                if (summary.loadedCount > 0 && (state.isFiltered || summary.averageStars != null)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        FinanceMetricTile(
-                            label = "匹配总数",
-                            value = summary.serverTotalCount.formatGrouped(),
-                            modifier = Modifier.weight(1f)
-                        )
+                        if (state.isFiltered) {
+                            FinanceMetricTile(
+                                label = "匹配总数",
+                                value = state.displayedMatchedCount.formatGrouped(),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                         summary.averageStars?.let { avg ->
                             FinanceMetricTile(
                                 label = "均分",
@@ -848,6 +1206,17 @@ internal fun CommentEmptyDetailWorkspace(
                                 modifier = Modifier.weight(1f)
                             )
                         }
+                    }
+                }
+
+                if (state.hasActiveFilters && onClearFilters != null) {
+                    OutlinedButton(
+                        onClick = onClearFilters,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, colors.outlineVariant),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Text("重置筛选", color = colors.onSurface)
                     }
                 }
             }

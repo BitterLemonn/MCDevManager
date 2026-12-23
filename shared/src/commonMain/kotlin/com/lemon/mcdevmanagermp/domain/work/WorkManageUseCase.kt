@@ -10,6 +10,7 @@ import com.lemon.mcdevmanagermp.data.dto.netease.work.OnlineItemDTO
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceData
 import com.lemon.mcdevmanagermp.data.vo.netease.work.ReviewApplyResultVO
 import com.lemon.mcdevmanagermp.data.vo.netease.work.ReviewFeedbackVO
+import com.lemon.mcdevmanagermp.data.vo.netease.work.SubmissionQuotaItemVO
 import com.lemon.mcdevmanagermp.domain.resource.GetResourceListUseCase
 import com.lemon.mcdevmanagermp.domain.resource.ResourceRepository
 
@@ -27,6 +28,16 @@ class WorkManageUseCase(
      */
     suspend fun getWorkList(platform: String = "pe"): NetworkState<List<ResourceData>> {
         return getResourceListUseCase(platform)
+    }
+
+    /**
+     * 获取指定端别的新作品月度首次提审额度（pe=手游，comp=端游）。
+     */
+    suspend fun getSubmissionQuota(category: String = "pe"): NetworkState<List<SubmissionQuotaItemVO>> {
+        return when (val result = resourceRepository.getSubmissionQuota(category)) {
+            is NetworkState.Success -> NetworkState.Success(result.data?.quotaList.orEmpty())
+            is NetworkState.Error -> NetworkState.Error(result.msg, result.e)
+        }
     }
 
     /**

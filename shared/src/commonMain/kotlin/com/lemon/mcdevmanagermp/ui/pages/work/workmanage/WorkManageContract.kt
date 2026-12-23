@@ -4,6 +4,7 @@ import com.lemon.mcdevmanagermp.data.consts.enums.WorkItemActionEnum
 import com.lemon.mcdevmanagermp.data.consts.enums.WorkItemStatusEnum
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceData
 import com.lemon.mcdevmanagermp.data.vo.netease.work.ReviewFeedbackVO
+import com.lemon.mcdevmanagermp.data.vo.netease.work.SubmissionQuotaItemVO
 import com.lemon.mcdevmanagermp.utils.extension.IUiAction
 import com.lemon.mcdevmanagermp.utils.extension.IUiEffect
 import com.lemon.mcdevmanagermp.utils.extension.IUiState
@@ -138,7 +139,11 @@ data class WorkManageState(
     val statusFilter: WorkStatusFilter = WorkStatusFilter.ALL,
     val searchQuery: String = "",
     val feedback: ReviewFeedbackVO? = null,
-    val feedbackItemName: String = ""
+    val feedbackItemName: String = "",
+    /** 本月新作品首次提审额度（来自 GET items/submission-quota?category=pe） */
+    val submissionQuotas: List<SubmissionQuotaItemVO> = emptyList(),
+    /** 提审触发月度限额拒绝时的服务端提示文案，非空时弹出提示框 */
+    val quotaExceededMessage: String? = null
 ) : IUiState {
 
     val canModifyArchive: Boolean get() = isArchiveReady && !isArchiveWriting
@@ -244,6 +249,9 @@ sealed interface WorkManageAction : IUiAction {
 
     /** 关闭审核反馈弹窗 */
     data object DismissFeedback : WorkManageAction
+
+    /** 关闭提审额度超限提示弹窗 */
+    data object DismissQuotaExceeded : WorkManageAction
 }
 
 sealed interface WorkManageEffect : IUiEffect {

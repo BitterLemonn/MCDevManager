@@ -20,6 +20,8 @@ data class ResponseData<T>(
     val data: T? = null,
     val msg: String? = null,
     val errors: JsonElement? = null,
+    val used: Int? = null,
+    val limit: Int? = null,
 ) {
     fun errorMessage(): String = errors
         ?.flattenErrorMessages()

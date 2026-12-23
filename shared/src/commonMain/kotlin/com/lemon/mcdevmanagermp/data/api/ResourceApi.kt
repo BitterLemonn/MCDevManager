@@ -17,6 +17,7 @@ import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceDetailVO
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceListVO
 import com.lemon.mcdevmanagermp.data.vo.netease.work.ReviewApplyResultVO
 import com.lemon.mcdevmanagermp.data.vo.netease.work.ReviewFeedbackVO
+import com.lemon.mcdevmanagermp.data.vo.netease.work.SubmissionQuotaVO
 import de.jensklingenberg.ktorfit.http.Body
 import de.jensklingenberg.ktorfit.http.DELETE
 import de.jensklingenberg.ktorfit.http.GET
@@ -109,6 +110,12 @@ interface ResourceApi {
 
     @GET("items/mc_consts")
     suspend fun getMCConsts(): ResponseData<MCConstsVO>
+
+    /** 查询指定端别的新作品月度首次提审额度（pe=手游，comp=端游）。 */
+    @GET("items/submission-quota")
+    suspend fun getSubmissionQuota(
+        @Query("category") category: String = "pe"
+    ): ResponseData<SubmissionQuotaVO>
 
     companion object {
         val INSTANCE: ResourceApi by lazy {

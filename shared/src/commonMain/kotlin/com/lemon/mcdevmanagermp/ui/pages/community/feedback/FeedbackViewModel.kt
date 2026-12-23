@@ -43,6 +43,11 @@ class FeedbackViewModel : BaseViewModel<FeedbackState, FeedbackAction, FeedbackE
                     loadFeedback(isRefresh = true)
                 }
             }
+            is FeedbackAction.FilterByWorkName -> {
+                searchJob?.cancel()
+                setState { copy(searchKey = action.workName) }
+                loadFeedback(isRefresh = true)
+            }
             is FeedbackAction.UpdateFilterReplied -> {
                 setState {
                     copy(filterReplied = if (filterReplied == action.replied) null else action.replied)

@@ -17,6 +17,7 @@ import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceDetailVO
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceListVO
 import com.lemon.mcdevmanagermp.data.vo.netease.work.ReviewApplyResultVO
 import com.lemon.mcdevmanagermp.data.vo.netease.work.ReviewFeedbackVO
+import com.lemon.mcdevmanagermp.data.vo.netease.work.SubmissionQuotaVO
 import com.lemon.mcdevmanagermp.domain.resource.MCConstsCache
 import com.lemon.mcdevmanagermp.domain.resource.ResourceRepository
 import com.lemon.mcdevmanagermp.utils.UnifiedExceptionHandler
@@ -107,4 +108,7 @@ class ResourceRepositoryImpl : ResourceRepository {
         content: AppointOnlineDTO
     ): NetworkState<NoNeedData> =
         UnifiedExceptionHandler.handleRequest { resourceApi.appointOnlineItem(itemId, content) }
+
+    override suspend fun getSubmissionQuota(category: String): NetworkState<SubmissionQuotaVO> =
+        UnifiedExceptionHandler.handleRequest { resourceApi.getSubmissionQuota(category) }
 }

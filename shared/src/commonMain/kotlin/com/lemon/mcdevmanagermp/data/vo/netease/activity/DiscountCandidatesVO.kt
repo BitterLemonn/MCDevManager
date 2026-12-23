@@ -11,16 +11,16 @@ data class DiscountCandidatesVO(
 @Serializable
 data class DiscountCandidatesItemVO(
     @SerialName("item_id")
-    val itemId: String,
+    val itemId: String = "",
     @SerialName("item_name")
-    val itemName: String,
+    val itemName: String = "",
     @SerialName("pri_type")
-    val priType: Int,
+    val priType: Int = 0,
     @SerialName("sub_type")
-    val subType: Int,
-    val price: Int,
+    val subType: Int = 0,
+    val price: Int = 0,
     @SerialName("price_type")
-    val priceType: String,
+    val priceType: String = "",
     @SerialName("adv_obtain_num")
-    val advObtainNum: Int
+    val advObtainNum: Int = 0
 )

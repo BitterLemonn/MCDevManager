@@ -16,6 +16,7 @@ import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceDetailVO
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceListVO
 import com.lemon.mcdevmanagermp.data.vo.netease.work.ReviewApplyResultVO
 import com.lemon.mcdevmanagermp.data.vo.netease.work.ReviewFeedbackVO
+import com.lemon.mcdevmanagermp.data.vo.netease.work.SubmissionQuotaVO
 
 interface ResourceRepository {
     suspend fun getResources(
@@ -63,4 +64,7 @@ interface ResourceRepository {
         itemId: String,
         content: AppointOnlineDTO
     ): NetworkState<NoNeedData>
+
+    /** 查询新作品月度首次提审额度（pe=手游，comp=端游）。 */
+    suspend fun getSubmissionQuota(category: String = "pe"): NetworkState<SubmissionQuotaVO>
 }

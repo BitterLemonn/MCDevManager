@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.data.consts.enums.WorkItemActionEnum
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceData
+import com.lemon.mcdevmanagermp.data.vo.netease.work.SubmissionQuotaItemVO
 
 /**
  * 卡片操作触发的待确认操作，决定弹出哪种对话框。
@@ -48,6 +49,7 @@ sealed interface WorkManagePendingOp {
 @Composable
 internal fun WorkManageActionDialog(
     pending: WorkManagePendingOp?,
+    submissionQuotas: List<SubmissionQuotaItemVO> = emptyList(),
     onConfirmAction: (ResourceData, WorkItemActionEnum) -> Unit,
     onSubmitSelfTest: (ResourceData, Boolean) -> Unit,
     onAdjustPrice: (ResourceData, Int) -> Unit,
@@ -58,6 +60,7 @@ internal fun WorkManageActionDialog(
         is WorkManagePendingOp.Confirm -> ConfirmActionDialog(
             item = pending.item,
             action = pending.action,
+            submissionQuotas = submissionQuotas,
             onConfirm = { onConfirmAction(pending.item, pending.action) },
             onDismiss = onDismiss
         )

@@ -279,6 +279,19 @@ data class CommentState(
     val selectedComment: CommentData?
         get() = selectedCommentId?.let { id -> commentList.find { it.id == id } }
 
+    /** 是否存在过滤条件（不含纯排序切换） */
+    val isFiltered: Boolean
+        get() = searchKey.isNotBlank() ||
+            selectedTags.isNotEmpty() ||
+            replyStateFilter != CommentReplyStateFilter.ALL ||
+            startDate != null ||
+            endDate != null ||
+            filterStars.isNotEmpty()
+
+    /** 当前过滤条件下的匹配条数（本地星级筛选时取过滤后展示条数） */
+    val displayedMatchedCount: Int
+        get() = if (filterStars.isNotEmpty()) displayedComments.size else totalCount
+
     /** 高级筛选抽屉中当前已激活的条件数量 */
     val activeAdvancedFilterCount: Int
         get() {

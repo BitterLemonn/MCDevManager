@@ -12,7 +12,10 @@ import com.lemon.mcdevmanagermp.data.vo.netease.activity.ActivityReviewVO
 import com.lemon.mcdevmanagermp.data.vo.netease.activity.DiscountActivityVO
 import com.lemon.mcdevmanagermp.data.vo.netease.activity.DiscountCandidatesVO
 import com.lemon.mcdevmanagermp.data.vo.netease.activity.DiscountItemsVO
+import com.lemon.mcdevmanagermp.data.vo.netease.activity.isNoDiscountActivityError
+import com.lemon.mcdevmanagermp.data.vo.netease.activity.parseDiscountActivity
 import com.lemon.mcdevmanagermp.domain.activity.ActivityRepository
+import com.lemon.mcdevmanagermp.utils.Logger
 import com.lemon.mcdevmanagermp.utils.UnifiedExceptionHandler
 
 class ActivityRepositoryImpl : ActivityRepository {
@@ -60,8 +63,28 @@ class ActivityRepositoryImpl : ActivityRepository {
     }
 
     override suspend fun getDiscountActivity(): NetworkState<DiscountActivityVO> {
-        return UnifiedExceptionHandler.handleRequest {
+        return when (val result = UnifiedExceptionHandler.handleRequest {
             activityApi.getDiscountActivity()
+        }) {
+            is NetworkState.Success -> {
+                try {
+                    NetworkState.Success(
+                        data = parseDiscountActivity(result.data),
+                        msg = result.msg
+                    )
+                } catch (e: Exception) {
+                    Logger.e("解析折扣特卖数据失败", e)
+                    NetworkState.Error("未知错误，请联系管理员", e)
+                }
+            }
+
+            is NetworkState.Error -> {
+                if (isNoDiscountActivityError(result.msg, result.e)) {
+                    NetworkState.Success(data = null)
+                } else {
+                    NetworkState.Error(result.msg, result.e)
+                }
+            }
         }
     }
 

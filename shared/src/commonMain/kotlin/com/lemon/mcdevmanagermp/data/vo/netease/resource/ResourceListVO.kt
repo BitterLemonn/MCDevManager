@@ -93,6 +93,10 @@ data class ResourceData(
     /** 是否上架过（含已下架）；从未上架时 online_time 为空或 "UNKNOWN" */
     fun hasEverBeenOnline(): Boolean = onlineTime.isNotEmpty() && onlineTime != "UNKNOWN"
 
+    /** 是否属于尚未首次提审的新作品（从未上架且无历史提审时间） */
+    fun isFirstTimeReviewCandidate(): Boolean =
+        !hasEverBeenOnline() && (applyReviewTime.isBlank() || applyReviewTime == "UNKNOWN")
+
     /** 是否为前置模组（平台强制免费，不产生流水，收益/分析类统计需剔除） */
     fun isPrerequisite(): Boolean = priType == PE_PREREQUISITE_PRI_TYPE
 }
@@ -281,7 +285,16 @@ data class ResourceDetailVO(
     @SerialName("dyeing_relation") val dyeingRelation: JsonObject = JsonObject(emptyMap()),
     @SerialName("joint_activity_detail") val jointActivityDetail: JsonObject = JsonObject(emptyMap()),
     @SerialName("lobby_sort_key") val lobbySortKey: JsonObject = JsonObject(emptyMap())
-)
+) {
+    /** 是否属于尚未首次提审的新作品（从未上架、从未过审且无历史提审时间） */
+    fun isFirstTimeReviewCandidate(): Boolean {
+        fun String.isUnsetTime(): Boolean = isBlank() || this == "UNKNOWN"
+        return onlineTime.isUnsetTime() &&
+            firstOnlineTime.isUnsetTime() &&
+            firstAcceptTime.isUnsetTime() &&
+            applyReviewTime.isUnsetTime()
+    }
+}
 
 @Serializable
 data class ResourceDetailChannel(

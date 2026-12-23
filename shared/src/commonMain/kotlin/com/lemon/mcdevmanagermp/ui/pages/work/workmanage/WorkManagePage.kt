@@ -23,6 +23,7 @@ import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceData
 import com.lemon.mcdevmanagermp.ui.components.LoadingDialog
 import com.lemon.mcdevmanagermp.ui.components.LocalWindowWidthSizeClass
 import com.lemon.mcdevmanagermp.ui.components.collectUiEffect
+import com.lemon.mcdevmanagermp.ui.pages.work.SubmissionQuotaExceededDialog
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.layout.WorkManageCompactLayout
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.layout.WorkManageExpandedLayout
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.layout.WorkManageMediumLayout
@@ -139,6 +140,7 @@ fun WorkManagePage(
         // 操作确认 / 自测 / 调价 / 定时上架弹窗
         WorkManageActionDialog(
             pending = pending,
+            submissionQuotas = state.submissionQuotas,
             onConfirmAction = { item, action ->
                 viewModel.dispatch(WorkManageAction.PerformAction(item, action))
                 pending = null
@@ -176,6 +178,14 @@ fun WorkManagePage(
                 itemName = state.feedbackItemName,
                 feedback = fb,
                 onDismiss = { viewModel.dispatch(WorkManageAction.DismissFeedback) }
+            )
+        }
+
+        // 月度首次提审额度超限提示弹窗
+        state.quotaExceededMessage?.let { message ->
+            SubmissionQuotaExceededDialog(
+                message = message,
+                onDismiss = { viewModel.dispatch(WorkManageAction.DismissQuotaExceeded) }
             )
         }
 

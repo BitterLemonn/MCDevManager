@@ -258,6 +258,7 @@ internal fun DiscountModuleSelector(
     modifier: Modifier = Modifier
 ) {
     val modules = state.activity?.modules ?: return
+    if (modules.isEmpty()) return
     if (modules.size > 1) {
         DiscountModuleTabRow(
             modules = modules.map { it.moduleName to it.moduleId },
@@ -494,7 +495,7 @@ internal fun DiscountJoinForm(
     LaunchedEffect(discountFocused) {
         if (!discountFocused) {
             val m = state.currentModule
-            if (m != null) {
+            if (m != null && m.maxDiscount >= m.minDiscount) {
                 val clamped = state.discount.coerceIn(m.minDiscount, m.maxDiscount)
                 if (clamped.toString() != discountText) discountText = clamped.toString()
                 if (clamped != state.discount) onAction(
