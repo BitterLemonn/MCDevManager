@@ -22,13 +22,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -42,17 +46,21 @@ import com.lemon.mcdevmanagermp.ui.pages.community.comment.components.CommentDet
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.components.CommentEmptyDetailWorkspace
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.components.CommentEmptyStateCard
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.components.CommentListFooter
+import com.lemon.mcdevmanagermp.ui.pages.community.comment.components.CommentQuickTagRow
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.components.CommentReplyStateSwitch
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.components.CommentSkeletonCard
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.components.CommentTopBar
+import com.lemon.mcdevmanagermp.ui.pages.community.components.CommunityLayoutMetrics
+import com.lemon.mcdevmanagermp.ui.pages.community.components.CommunityLayoutMode
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
- * Expanded (>= 840dp) 宽屏动态 Master-Detail 评论工作台：
- * - 左栏宽度按容器宽度动态伸缩（380dp ~ 460dp），依次承接紧凑概览卡、回复状态分段切换、
- *   搜索与折叠高级筛选以及可无限滚动的评论列表；
- * - 右栏承接选中评论的完整详情、组件冲突诊断与快捷回复编辑器，未选中时展示队列概览与一键处理入口。
+ * Expanded（容器宽度 >= 840dp）宽屏动态 Master-Detail 评论工作台：
+ * - 顶栏直接展示匹配总数、可读排序文字按钮与重置筛选按钮；
+ * - 左栏常驻紧凑概览卡（含待回复/已回复数）、回复状态切换与高频标签快捷条；
+ * - 右栏平铺上一条/下一条队列导航、一键筛选/复制操作及 Ctrl/Cmd+Enter 快捷回复；
+ * - 未选中时展示当前批次队列概览。
  */
 @Composable
 internal fun CommentExpandedLayout(
@@ -99,29 +107,52 @@ internal fun CommentExpandedLayout(
                 }
                 onAction(CommentAction.SelectSortOrder(next))
             },
-            onRefresh = { onAction(CommentAction.Refresh) }
+            onRefresh = { onAction(CommentAction.Refresh) },
+            layoutMode = CommunityLayoutMode.EXPANDED,
+            totalCount = if (state.isFiltered) state.displayedMatchedCount else null,
+            extraActions = if (state.hasActiveFilters) {
+                {
+                    TextButton(onClick = { onAction(CommentAction.ClearFilters) }) {
+                        Text("重置筛选")
+                    }
+                }
+            } else null
         )
 
         BoxWithConstraints(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 8.dp)
+                .weight(1f)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.TopCenter
         ) {
-            val masterWidth = (maxWidth * 0.37f).coerceIn(380.dp, 460.dp)
-            val hideHeroForFilter = state.isFilterExpanded && maxHeight < 680.dp
-            val headerReserve = if (hideHeroForFilter) 128.dp else 216.dp
-            val maxFilterPanelHeight = (maxHeight - headerReserve - 16.dp).coerceAtLeast(120.dp)
+            val horizontalPadding = CommunityLayoutMetrics.expandedHorizontalPaddingDp(maxWidth.value).dp
+            val paneGap = CommunityLayoutMetrics.expandedPaneGapDp(maxWidth.value).dp
+            val masterWidth = CommunityLayoutMetrics.expandedMasterWidthDp(maxWidth.value).dp
+            val hideHeroForFilter = CommunityLayoutMetrics.expandedShouldHideHero(
+                containerHeightDp = maxHeight.value,
+                isFilterExpanded = state.isFilterExpanded
+            )
+            val maxFilterPanelHeight = CommunityLayoutMetrics.expandedFilterMaxHeightDp(
+                containerHeightDp = maxHeight.value,
+                heroHidden = hideHeroForFilter,
+                headerWithHeroDp = 256f,
+                headerWithoutHeroDp = 168f
+            ).dp
 
             Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .widthIn(max = CommunityLayoutMetrics.EXPANDED_MAX_WIDTH_DP.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = horizontalPadding, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(paneGap)
             ) {
                 // 左侧 Master 列表栏
                 Column(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(masterWidth),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     AnimatedVisibility(
                         visible = !hideHeroForFilter,
@@ -134,6 +165,11 @@ internal fun CommentExpandedLayout(
                     CommentReplyStateSwitch(
                         selected = state.replyStateFilter,
                         onSelect = { onAction(CommentAction.SelectReplyState(it)) }
+                    )
+
+                    CommentQuickTagRow(
+                        selectedTags = state.selectedTags,
+                        onToggleTag = { onAction(CommentAction.ToggleTag(it)) }
                     )
 
                     CommentControlPanel(
@@ -179,7 +215,10 @@ internal fun CommentExpandedLayout(
                                     CommentCard(
                                         comment = comment,
                                         isSelected = state.selectedCommentId == comment.id,
-                                        onClick = { onAction(CommentAction.SelectComment(comment.id)) }
+                                        onClick = { onAction(CommentAction.SelectComment(comment.id)) },
+                                        compactMode = false,
+                                        relatedRepliesCount = state.relatedRepliesFor(comment.id).size,
+                                        onFilterByWork = { name -> onAction(CommentAction.FilterByWorkName(name)) }
                                     )
                                 }
                                 item(key = "footer") {
@@ -211,6 +250,17 @@ internal fun CommentExpandedLayout(
                     ) { selectedId ->
                         val selected = selectedId?.let { id -> state.commentList.find { it.id == id } }
                         if (selected != null) {
+                            val currentIndex = displayed.indexOfFirst { it.id == selected.id }
+                            val positionText = if (currentIndex >= 0) {
+                                "${currentIndex + 1} / ${displayed.size}"
+                            } else null
+                            val onPrev = if (currentIndex > 0) {
+                                { onAction(CommentAction.SelectComment(displayed[currentIndex - 1].id)) }
+                            } else null
+                            val onNext = if (currentIndex in 0 until displayed.lastIndex) {
+                                { onAction(CommentAction.SelectComment(displayed[currentIndex + 1].id)) }
+                            } else null
+
                             CommentDetailWorkspace(
                                 comment = selected,
                                 relatedReplies = state.relatedRepliesFor(selected.id),
@@ -222,10 +272,17 @@ internal fun CommentExpandedLayout(
                                 onSubmitReply = { onAction(CommentAction.SubmitReply(selected.id)) },
                                 onFilterByWork = { name -> onAction(CommentAction.FilterByWorkName(name)) },
                                 onCopyText = onCopyText,
-                                navBarBottom = 0.dp
+                                navBarBottom = 0.dp,
+                                layoutMode = CommunityLayoutMode.EXPANDED,
+                                queuePositionText = positionText,
+                                onSelectPrev = onPrev,
+                                onSelectNext = onNext
                             )
                         } else {
-                            CommentEmptyDetailWorkspace(state = state)
+                            CommentEmptyDetailWorkspace(
+                                state = state,
+                                onClearFilters = { onAction(CommentAction.ClearFilters) }
+                            )
                         }
                     }
                 }

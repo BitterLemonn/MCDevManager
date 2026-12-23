@@ -41,6 +41,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
@@ -99,12 +100,14 @@ import com.lemon.mcdevmanagermp.ui.pages.community.comment.CommentTagOption
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.conflictTypeLabel
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.parseCommentConflict
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.toDisplayDate
+import com.lemon.mcdevmanagermp.ui.pages.community.components.CommunityLayoutMode
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 import com.lemon.mcdevmanagermp.utils.extension.formatDecimal
 import com.lemon.mcdevmanagermp.utils.extension.toDateTimeString
 
 /**
- * 评论管理顶部栏：支持滚动吸顶渐变、排序切换与刷新。
+ * 评论管理顶部栏：支持滚动吸顶渐变、排序切换与刷新；
+ * Expanded 宽屏模式下在过滤态展示匹配条数，并提供排序文字按钮与可选重置动作。
  */
 @Composable
 internal fun CommentTopBar(
@@ -113,19 +116,50 @@ internal fun CommentTopBar(
     isRefreshing: Boolean,
     onBack: () -> Unit,
     onToggleSort: () -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    layoutMode: CommunityLayoutMode = CommunityLayoutMode.COMPACT,
+    totalCount: Int? = null,
+    extraActions: (@Composable () -> Unit)? = null
 ) {
+    val isExpanded = layoutMode == CommunityLayoutMode.EXPANDED
     CollapsingTopBar(
         title = "组件评论",
         collapseFraction = collapseFraction,
         onBack = onBack,
         actions = {
-            IconButton(onClick = onToggleSort) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Sort,
-                    contentDescription = "切换排序：当前${sortOrder.label}",
-                    modifier = Modifier.size(20.dp)
+            if (isExpanded && totalCount != null) {
+                Text(
+                    text = "匹配 ${totalCount.formatGrouped()} 条",
+                    style = MaterialTheme.typography.labelMedium.tabularNumbers(),
+                    color = LocalContentColor.current.copy(alpha = 0.78f),
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(end = 6.dp)
                 )
+            }
+            extraActions?.invoke()
+            if (isExpanded) {
+                androidx.compose.material3.TextButton(onClick = onToggleSort) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Sort,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = sortOrder.label,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            } else {
+                IconButton(onClick = onToggleSort) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Sort,
+                        contentDescription = "切换排序：当前${sortOrder.label}",
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
             IconButton(
                 onClick = onRefresh,
@@ -154,6 +188,7 @@ internal fun CommentTopBar(
  * 顶部采用 primaryContainer 呈现当前命中评论总数、已加载均分与排序态；
  * 下方 3 列可点击回复状态指标块直接联动服务端 `comment_state` 筛选。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CommentOverviewHeroCard(
     state: CommentState,
@@ -194,38 +229,45 @@ internal fun CommentOverviewHeroCard(
                         )
                         Text(
                             text = when (state.replyStateFilter) {
-                                CommentReplyStateFilter.ALL -> "全部匹配评论"
+                                CommentReplyStateFilter.ALL -> if (state.isFiltered) "匹配评论" else "全部评论"
                                 CommentReplyStateFilter.UNREPLIED -> "待回复评论"
                                 CommentReplyStateFilter.REPLIED -> "已回复评论"
                             },
                             style = MaterialTheme.typography.labelLarge,
                             color = colors.onPrimaryContainer.copy(alpha = 0.84f),
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        itemVerticalAlignment = Alignment.Bottom
                     ) {
-                        Text(
-                            text = summary.serverTotalCount.formatGrouped(),
-                            style = MaterialTheme.typography.headlineMedium.tabularNumbers(),
-                            fontWeight = FontWeight.Bold,
-                            color = colors.onPrimaryContainer
-                        )
+                        if (state.isFiltered) {
+                            Text(
+                                text = state.displayedMatchedCount.formatGrouped(),
+                                style = MaterialTheme.typography.headlineMedium.tabularNumbers(),
+                                fontWeight = FontWeight.Bold,
+                                color = colors.onPrimaryContainer,
+                                maxLines = 1
+                            )
+                        }
                         Text(
                             text = state.sortOrder.label,
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.onPrimaryContainer.copy(alpha = 0.78f),
-                            modifier = Modifier.padding(bottom = 4.dp),
+                            modifier = Modifier.padding(bottom = if (state.isFiltered) 4.dp else 0.dp),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            softWrap = false
                         )
                     }
                 }
 
                 // 已加载样本平均星级胶囊
                 summary.averageStars?.let { avg ->
+                    Spacer(Modifier.width(8.dp))
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
@@ -259,7 +301,7 @@ internal fun CommentOverviewHeroCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 CommentStateQuickTile(
-                    label = "全部评论",
+                    label = "全部",
                     selected = state.replyStateFilter == CommentReplyStateFilter.ALL,
                     tone = FinanceBadgeTone.PRIMARY,
                     onClick = { onSelectReplyState(CommentReplyStateFilter.ALL) },
@@ -309,6 +351,7 @@ internal fun CommentCompactHeroBanner(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
@@ -320,34 +363,49 @@ internal fun CommentCompactHeroBanner(
                 )
                 Text(
                     text = when (state.replyStateFilter) {
-                        CommentReplyStateFilter.ALL -> "匹配评论总数"
+                        CommentReplyStateFilter.ALL -> if (state.isFiltered) "匹配评论" else "评论概览"
                         CommentReplyStateFilter.UNREPLIED -> "待回复评论"
                         CommentReplyStateFilter.REPLIED -> "已回复评论"
                     },
                     style = MaterialTheme.typography.labelLarge,
                     color = colors.onPrimaryContainer.copy(alpha = 0.84f),
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Text(
-                text = summary.serverTotalCount.formatGrouped(),
-                style = MaterialTheme.typography.headlineSmall.tabularNumbers(),
-                fontWeight = FontWeight.Bold,
-                color = colors.onPrimaryContainer
-            )
+            if (state.isFiltered) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = "${state.displayedMatchedCount.formatGrouped()} 条",
+                    style = MaterialTheme.typography.titleLarge.tabularNumbers(),
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onPrimaryContainer,
+                    maxLines = 1
+                )
+            }
         }
 
-        if (state.filterStars.isNotEmpty() || summary.averageStars != null) {
+        if (state.commentList.isNotEmpty() || state.filterStars.isNotEmpty() || summary.averageStars != null) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                if (state.filterStars.isNotEmpty()) {
+                val leftText = buildList {
+                    if (state.commentList.isNotEmpty()) {
+                        add("待回复 ${summary.loadedUnrepliedCount}")
+                        add("已回复 ${summary.loadedRepliedCount}")
+                    }
+                    if (state.filterStars.isNotEmpty()) {
+                        add("命中 ${summary.displayedCount}")
+                    }
+                }.joinToString(" · ")
+                if (leftText.isNotEmpty()) {
                     Text(
-                        text = "星级命中 ${summary.displayedCount} 条",
+                        text = leftText,
                         style = MaterialTheme.typography.labelSmall.tabularNumbers(),
-                        color = colors.onPrimaryContainer.copy(alpha = 0.76f),
+                        color = colors.onPrimaryContainer.copy(alpha = 0.78f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -418,34 +476,36 @@ private fun CommentStateQuickTile(
                 indication = ripple(),
                 onClick = onClick
             )
-            .padding(horizontal = 10.dp, vertical = 10.dp),
+            .padding(horizontal = 6.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(6.dp)
-                .clip(CircleShape)
-                .background(if (selected) toneColors.content else toneColors.accent)
-        )
-        Spacer(Modifier.width(6.dp))
+        if (selected) {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                tint = toneColors.content,
+                modifier = Modifier.size(13.dp)
+            )
+            Spacer(Modifier.width(3.dp))
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(toneColors.accent)
+            )
+            Spacer(Modifier.width(5.dp))
+        }
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             color = titleColor,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis
         )
-        if (selected) {
-            Spacer(Modifier.width(4.dp))
-            Icon(
-                imageVector = Icons.Filled.Check,
-                contentDescription = null,
-                tint = toneColors.content,
-                modifier = Modifier.size(14.dp)
-            )
-        }
     }
 }
 
@@ -498,7 +558,7 @@ internal fun CommentReplyStateSwitch(
                         indication = ripple(),
                         onClick = { onSelect(option) }
                     )
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                    .padding(horizontal = 6.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -516,7 +576,9 @@ internal fun CommentReplyStateSwitch(
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                     color = fg,
-                    maxLines = 1
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -556,7 +618,7 @@ internal fun CommentControlPanel(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .height(44.dp)
+                    .heightIn(min = 44.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(colors.surfaceContainerHigh)
                     .border(
@@ -564,7 +626,7 @@ internal fun CommentControlPanel(
                         colors.outlineVariant.copy(alpha = 0.65f),
                         RoundedCornerShape(12.dp)
                     )
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -630,7 +692,7 @@ internal fun CommentControlPanel(
             )
             Row(
                 modifier = Modifier
-                    .height(44.dp)
+                    .heightIn(min = 44.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(filterBg)
                     .border(
@@ -644,7 +706,7 @@ internal fun CommentControlPanel(
                         indication = ripple(),
                         onClick = { onAction(CommentAction.ToggleFilterPanel) }
                     )
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
@@ -658,7 +720,9 @@ internal fun CommentControlPanel(
                     text = "筛选",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (filterActive) FontWeight.SemiBold else FontWeight.Medium,
-                    color = filterFg
+                    color = filterFg,
+                    maxLines = 1,
+                    softWrap = false
                 )
                 if (advancedCount > 0) {
                     Box(
@@ -970,9 +1034,9 @@ private fun DatePickFieldChip(
         )
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Icon(
                 imageVector = Icons.Filled.CalendarMonth,
@@ -1027,14 +1091,138 @@ private fun RemovableFilterPill(
 }
 
 /**
- * 评论列表卡片：扁平分层视觉、清晰信息层级、支持已回复预览条与组件冲突结构化摘要。
+ * Expanded 宽屏左侧栏常驻高频评论标签快捷条：一步筛选无需展开高级抽屉。
  */
+@Composable
+internal fun CommentQuickTagRow(
+    selectedTags: Set<CommentTagOption>,
+    onToggleTag: (CommentTagOption) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val quickTags = listOf(
+        CommentTagOption.HELP,
+        CommentTagOption.CONFLICT,
+        CommentTagOption.SUGGESTION,
+        CommentTagOption.REVIEW,
+        CommentTagOption.GUIDE
+    )
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        quickTags.forEach { tag ->
+            SelectableFilterPill(
+                text = tag.label,
+                selected = tag in selectedTags,
+                onClick = { onToggleTag(tag) }
+            )
+        }
+    }
+}
+
+/**
+ * Compact（< 640dp）手机常驻紧凑控制头：
+ * 将搜索、筛选开关以及回复状态/排序快筛固定于顶部，避免大块概览卡挤占首屏评论列表。
+ */
+@Composable
+internal fun CommentCompactHeader(
+    state: CommentState,
+    onAction: (CommentAction) -> Unit,
+    onPickStartDate: () -> Unit,
+    onPickEndDate: () -> Unit,
+    horizontalPadding: Dp,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalAppColors.current
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = horizontalPadding, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        // 单行横滑快捷状态切换 + 排序快捷切换（不点开筛选即可操作）
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            CommentReplyStateFilter.entries.forEach { option ->
+                val selected = state.replyStateFilter == option
+                Surface(
+                    onClick = { onAction(CommentAction.SelectReplyState(option)) },
+                    shape = RoundedCornerShape(50),
+                    color = if (selected) colors.primaryContainer else colors.surfaceContainerHighest,
+                    border = BorderStroke(
+                        1.dp,
+                        if (selected) colors.primary.copy(alpha = 0.45f)
+                        else colors.outlineVariant.copy(alpha = 0.45f)
+                    )
+                ) {
+                    Text(
+                        text = option.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+            }
+            Surface(
+                onClick = {
+                    val next = if (state.sortOrder == CommentSortOrder.DESC) {
+                        CommentSortOrder.ASC
+                    } else {
+                        CommentSortOrder.DESC
+                    }
+                    onAction(CommentAction.SelectSortOrder(next))
+                },
+                shape = RoundedCornerShape(50),
+                color = if (state.sortOrder == CommentSortOrder.ASC) colors.secondaryContainer else colors.surfaceContainerHighest,
+                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f))
+            ) {
+                Text(
+                    text = if (state.sortOrder == CommentSortOrder.DESC) "最新" else "最早",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = if (state.sortOrder == CommentSortOrder.ASC) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                )
+            }
+        }
+
+        CommentControlPanel(
+            state = state,
+            onAction = onAction,
+            onPickStartDate = onPickStartDate,
+            onPickEndDate = onPickEndDate,
+            maxFilterPanelHeight = 260.dp
+        )
+    }
+}
+
+/**
+ * 评论列表卡片：根据 compactMode 自动调整信息密度（手机高密度 vs 平板/桌面富信息）。
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CommentCard(
     comment: CommentData,
     isSelected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compactMode: Boolean = false,
+    relatedRepliesCount: Int = 0,
+    onFilterByWork: ((String) -> Unit)? = null
 ) {
     val colors = LocalAppColors.current
     val interaction = remember { MutableInteractionSource() }
@@ -1080,18 +1268,19 @@ internal fun CommentCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = if (compactMode) 12.dp else 14.dp, vertical = if (compactMode) 10.dp else 14.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compactMode) 7.dp else 10.dp)
         ) {
             // 第一行：头像 + 玩家昵称 + 星级 + 回复状态徽章
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(if (compactMode) 8.dp else 10.dp)
             ) {
                 CommentAuthorAvatar(
                     nickname = comment.nickname,
-                    seed = comment.uid.ifBlank { comment.id }
+                    seed = comment.uid.ifBlank { comment.id },
+                    sizeDp = if (compactMode) 30 else 36
                 )
 
                 Column(
@@ -1118,7 +1307,9 @@ internal fun CommentCard(
                     Text(
                         text = comment.publishTime.toDateTimeString(),
                         style = MaterialTheme.typography.labelSmall.tabularNumbers(),
-                        color = colors.onSurfaceVariant
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
 
@@ -1161,10 +1352,10 @@ internal fun CommentCard(
                 val displayComment = comment.userComment.trim().ifEmpty { "（该玩家未填写文字评价）" }
                 Text(
                     text = displayComment,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = if (compactMode) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                     color = if (comment.userComment.isBlank()) colors.onSurfaceVariant else colors.onSurface.copy(alpha = 0.92f),
-                    lineHeight = MaterialTheme.typography.bodyMedium.lineHeight * 1.25f,
-                    maxLines = 3,
+                    lineHeight = (if (compactMode) MaterialTheme.typography.bodySmall.lineHeight else MaterialTheme.typography.bodyMedium.lineHeight) * 1.25f,
+                    maxLines = if (compactMode) 2 else 3,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -1174,9 +1365,9 @@ internal fun CommentCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(if (compactMode) 8.dp else 10.dp))
                         .background(colors.secondaryContainer.copy(alpha = 0.6f))
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                        .padding(horizontal = if (compactMode) 8.dp else 10.dp, vertical = if (compactMode) 5.dp else 7.dp),
                     verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -1184,74 +1375,119 @@ internal fun CommentCard(
                         imageVector = Icons.AutoMirrored.Filled.Reply,
                         contentDescription = null,
                         tint = colors.onSecondaryContainer,
-                        modifier = Modifier.padding(top = 1.dp).size(14.dp)
+                        modifier = Modifier.padding(top = 1.dp).size(if (compactMode) 12.dp else 14.dp)
                     )
                     Text(
-                        text = "开发者回复：$replyText",
-                        style = MaterialTheme.typography.labelMedium,
+                        text = if (compactMode) replyText else "开发者回复：$replyText",
+                        style = if (compactMode) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                         color = colors.onSecondaryContainer,
-                        maxLines = 2,
+                        maxLines = if (compactMode) 1 else 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
 
-            // 第四行：模组名 + 评论类型标签 + 点赞/回复互动数
+            // 第四行：模组名 + 评论类型标签（可换行） + 关联回复/日志标识 + 点赞/回复互动数（固定右侧）
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (comment.resName.isNotBlank()) {
-                    FinanceStatusBadge(
-                        text = comment.resName,
-                        tone = FinanceBadgeTone.PRIMARY,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                }
-                if (comment.commentTag.isNotBlank()) {
-                    val tagTone = commentTagTone(comment.commentTag)
-                    FinanceStatusBadge(
-                        text = comment.commentTag,
-                        tone = tagTone
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                if (comment.goodCount > 0) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.ThumbUp,
-                            contentDescription = "点赞数",
-                            tint = colors.onSurfaceVariant,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Text(
-                            text = "${comment.goodCount}",
-                            style = MaterialTheme.typography.labelSmall.tabularNumbers(),
-                            color = colors.onSurfaceVariant
+                FlowRow(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (comment.resName.isNotBlank()) {
+                        FinanceStatusBadge(
+                            text = comment.resName,
+                            tone = FinanceBadgeTone.PRIMARY,
+                            modifier = if (onFilterByWork != null) {
+                                Modifier.clip(RoundedCornerShape(50)).clickable { onFilterByWork(comment.resName) }
+                            } else Modifier
                         )
                     }
+                    if (comment.commentTag.isNotBlank()) {
+                        val tagTone = commentTagTone(comment.commentTag)
+                        FinanceStatusBadge(
+                            text = comment.commentTag,
+                            tone = tagTone
+                        )
+                    }
+                    if (!compactMode && relatedRepliesCount > 0) {
+                        FinanceStatusBadge(
+                            text = "关联 $relatedRepliesCount 条",
+                            tone = FinanceBadgeTone.NEUTRAL
+                        )
+                    }
+                    if (!compactMode && comment.haveLogFile) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AttachFile,
+                                contentDescription = "附带日志",
+                                tint = colors.onSurfaceVariant,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Text(
+                                text = "日志",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
                 }
-                if (comment.commentedCount > 0) {
+                if (comment.goodCount > 0 || comment.commentedCount > 0) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Reply,
-                            contentDescription = "回复数",
-                            tint = colors.onSurfaceVariant,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Text(
-                            text = "${comment.commentedCount}",
-                            style = MaterialTheme.typography.labelSmall.tabularNumbers(),
-                            color = colors.onSurfaceVariant
-                        )
+                        if (comment.goodCount > 0) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.ThumbUp,
+                                    contentDescription = "点赞数",
+                                    tint = colors.onSurfaceVariant,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = "${comment.goodCount}",
+                                    style = MaterialTheme.typography.labelSmall.tabularNumbers(),
+                                    color = colors.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                        if (comment.commentedCount > 0) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Reply,
+                                    contentDescription = "回复数",
+                                    tint = colors.onSurfaceVariant,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "${comment.commentedCount}",
+                                    style = MaterialTheme.typography.labelSmall.tabularNumbers(),
+                                    color = colors.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -1367,7 +1603,9 @@ internal fun CommentReplyBadge(isReplied: Boolean) {
             text = if (isReplied) "已回复" else "待回复",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
-            color = pair.content
+            color = pair.content,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }
@@ -1422,6 +1660,7 @@ internal fun CommentSkeletonCard(modifier: Modifier = Modifier) {
 /**
  * 评论列表空态卡片（区分无评论 / 筛选无命中 / 星级过滤无命中并提供恢复入口）。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CommentEmptyStateCard(
     state: CommentState,
@@ -1484,7 +1723,10 @@ internal fun CommentEmptyStateCard(
 
             Spacer(Modifier.height(4.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 if (isLocalStarOnlyEmpty && !state.isLoadOver) {
                     Button(
                         onClick = onLoadMore,

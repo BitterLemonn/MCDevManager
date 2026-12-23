@@ -9,11 +9,12 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -25,6 +26,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -39,13 +41,15 @@ import com.lemon.mcdevmanagermp.ui.pages.community.comment.components.CommentLis
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.components.CommentOverviewHeroCard
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.components.CommentSkeletonCard
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.components.CommentTopBar
+import com.lemon.mcdevmanagermp.ui.pages.community.components.CommunityLayoutMetrics
+import com.lemon.mcdevmanagermp.ui.pages.community.components.CommunityLayoutMode
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
- * Medium (600~840dp) 评论管理双列自适应网格布局：
- * 概览卡与搜索筛选控制栏跨满两列，下方评论卡片以双列等宽网格排布；
- * 点击任意评论平滑切入居中限宽的详情工作区。
+ * Medium（容器宽度 640~839dp）评论管理双列平板布局：
+ * 保留概览卡与完整控制面板，卡片展示关联回复数/日志标识与可点击组件筛选；
+ * 详情态在顶栏提供“上一条 / 下一条”快速切条能力。
  */
 @Composable
 internal fun CommentMediumLayout(
@@ -58,6 +62,8 @@ internal fun CommentMediumLayout(
     statusBarTop: Dp,
     navBarBottom: Dp
 ) {
+    val displayed = state.displayedComments
+
     AnimatedContent(
         targetState = state.selectedComment,
         contentKey = { it?.id },
@@ -73,6 +79,15 @@ internal fun CommentMediumLayout(
         label = "comment_medium_nav"
     ) { selected ->
         if (selected != null) {
+            val currentIndex = displayed.indexOfFirst { it.id == selected.id }
+            val positionText = if (currentIndex >= 0) "${currentIndex + 1}/${displayed.size}" else null
+            val onPrev = if (currentIndex > 0) {
+                { onAction(CommentAction.SelectComment(displayed[currentIndex - 1].id)) }
+            } else null
+            val onNext = if (currentIndex in 0 until displayed.lastIndex) {
+                { onAction(CommentAction.SelectComment(displayed[currentIndex + 1].id)) }
+            } else null
+
             CommentDetailWorkspace(
                 comment = selected,
                 relatedReplies = state.relatedRepliesFor(selected.id),
@@ -87,7 +102,11 @@ internal fun CommentMediumLayout(
                     onAction(CommentAction.FilterByWorkName(name))
                 },
                 onCopyText = onCopyText,
-                navBarBottom = navBarBottom
+                navBarBottom = navBarBottom,
+                layoutMode = CommunityLayoutMode.MEDIUM,
+                queuePositionText = positionText,
+                onSelectPrev = onPrev,
+                onSelectNext = onNext
             )
         } else {
             MediumCommentGridScreen(
@@ -135,18 +154,23 @@ private fun MediumCommentGridScreen(
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(colors.background),
+        contentAlignment = Alignment.TopCenter
     ) {
+        val horizontalPadding = CommunityLayoutMetrics.mediumHorizontalPaddingDp(maxWidth.value).dp
+
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             state = gridState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = CommunityLayoutMetrics.MEDIUM_MAX_WIDTH_DP.dp),
             contentPadding = PaddingValues(
-                start = 18.dp,
-                end = 18.dp,
+                start = horizontalPadding,
+                end = horizontalPadding,
                 top = statusBarTop + 60.dp,
                 bottom = navBarBottom + 20.dp
             ),
@@ -192,7 +216,10 @@ private fun MediumCommentGridScreen(
                         CommentCard(
                             comment = comment,
                             isSelected = false,
-                            onClick = { onAction(CommentAction.SelectComment(comment.id)) }
+                            onClick = { onAction(CommentAction.SelectComment(comment.id)) },
+                            compactMode = false,
+                            relatedRepliesCount = state.relatedRepliesFor(comment.id).size,
+                            onFilterByWork = { name -> onAction(CommentAction.FilterByWorkName(name)) }
                         )
                     }
                     item(key = "footer", span = { GridItemSpan(maxLineSpan) }) {
@@ -222,7 +249,8 @@ private fun MediumCommentGridScreen(
                 }
                 onAction(CommentAction.SelectSortOrder(next))
             },
-            onRefresh = { onAction(CommentAction.Refresh) }
+            onRefresh = { onAction(CommentAction.Refresh) },
+            layoutMode = CommunityLayoutMode.MEDIUM
         )
     }
 }

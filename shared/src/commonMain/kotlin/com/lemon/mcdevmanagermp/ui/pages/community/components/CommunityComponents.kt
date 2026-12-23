@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.ui.iconpack.Filter
 import com.lemon.mcdevmanagermp.ui.iconpack.IconPack
@@ -90,6 +91,9 @@ fun ModernFilterBar(
     isExpanded: Boolean,
     onToggleExpanded: () -> Unit,
     modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 12.dp,
+    verticalPadding: Dp = 6.dp,
+    maxExpandedHeight: Dp = 200.dp,
     expandedExtras: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalAppColors.current
@@ -97,7 +101,9 @@ fun ModernFilterBar(
     val focusManager = LocalFocusManager.current
 
     Card(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = horizontalPadding, vertical = verticalPadding),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = colors.surface),
 
@@ -111,7 +117,9 @@ fun ModernFilterBar(
                     Text(
                         searchPlaceholder,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 leadingIcon = {
@@ -151,7 +159,7 @@ fun ModernFilterBar(
                 textStyle = MaterialTheme.typography.bodyMedium,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-                modifier = Modifier.fillMaxWidth().height(48.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             )
 
             Spacer(Modifier.height(10.dp))
@@ -244,9 +252,13 @@ fun ModernFilterBar(
                 exit = shrinkVertically() + fadeOut()
             ) {
                 Column(
-                    modifier = Modifier
-                        .heightIn(max = 200.dp)
-                        .verticalScroll(rememberScrollState())
+                    modifier = if (maxExpandedHeight != Dp.Unspecified) {
+                        Modifier
+                            .heightIn(max = maxExpandedHeight)
+                            .verticalScroll(rememberScrollState())
+                    } else {
+                        Modifier
+                    }
                 ) {
                     Spacer(Modifier.height(10.dp))
                     HorizontalDivider(color = colors.outlineVariant, thickness = 0.5.dp)
