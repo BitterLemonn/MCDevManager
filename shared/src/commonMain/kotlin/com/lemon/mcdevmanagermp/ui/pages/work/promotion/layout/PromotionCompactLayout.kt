@@ -1,60 +1,139 @@
 package com.lemon.mcdevmanagermp.ui.pages.work.promotion.layout
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBar
 import com.lemon.mcdevmanagermp.ui.pages.work.promotion.PromotionAction
 import com.lemon.mcdevmanagermp.ui.pages.work.promotion.PromotionState
-import com.lemon.mcdevmanagermp.ui.pages.work.promotion.layout.component.PromotionTabbedContent
-import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
+import com.lemon.mcdevmanagermp.ui.pages.work.promotion.PromotionTab
+import com.lemon.mcdevmanagermp.ui.pages.work.promotion.layout.component.PromotionApplicationsSection
+import com.lemon.mcdevmanagermp.ui.pages.work.promotion.layout.component.PromotionApplyFormSections
+import com.lemon.mcdevmanagermp.ui.pages.work.promotion.layout.component.PromotionDatesSection
+import com.lemon.mcdevmanagermp.ui.pages.work.promotion.layout.component.PromotionEmptyState
+import com.lemon.mcdevmanagermp.ui.pages.work.promotion.layout.component.PromotionLoadingBox
+import com.lemon.mcdevmanagermp.ui.pages.work.promotion.layout.component.PromotionScopeSwitch
+import com.lemon.mcdevmanagermp.ui.pages.work.promotion.layout.component.PromotionSubmitBar
+import com.lemon.mcdevmanagermp.ui.pages.work.promotion.layout.component.PromotionTopBar
 
 /**
- * PE 轮播图申请 - 紧凑布局（< 600dp）。
- * TabBar 切换"申请 / 我的申请"：申请 tab=可申请周+表单，历史 tab=申请记录。
+ * PE 轮播图申请 - 紧凑布局（< 600dp）：
+ * 顶栏与圆角分段切换固定顶部，申请/历史各自维护独立滚动状态，
+ * 申请页底部固定提交操作栏并适配导航栏安全区。
  */
 @Composable
 internal fun PromotionCompactLayout(
     state: PromotionState,
     onAction: (PromotionAction) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    statusBarTop: Dp,
+    navBarBottom: Dp
 ) {
-    val colors = LocalAppColors.current
-    val scrollState = rememberScrollState()
-    val scrollAlpha = remember {
-        derivedStateOf { (scrollState.value / 100f).coerceIn(0f, 1f) }
+    val applyScrollState = rememberScrollState()
+    val historyScrollState = rememberScrollState()
+    val isScrolled by remember(state.selectedTab) {
+        derivedStateOf {
+            val active = if (state.selectedTab == PromotionTab.APPLY) applyScrollState else historyScrollState
+            active.value > 4
+        }
     }
+    val applyCount = maxOf(state.userApplyCount, state.userApplies.size)
+    val showSubmitBar = state.selectedTab == PromotionTab.APPLY &&
+        !(state.isLoading && state.permit.isEmpty()) &&
+        !(state.permit.isEmpty() && state.reason.isEmpty())
 
     Column(modifier = Modifier.fillMaxSize()) {
-        CollapsingTopBar(
-            title = "PE 轮播图申请",
-            collapseFraction = scrollAlpha.value,
+        PromotionTopBar(
+            isScrolled = isScrolled,
+            isLoading = state.isLoading,
+            isModifying = state.editingApplicationId != null,
+            statusBarTop = statusBarTop,
             onBack = onBack,
-            actions = {
-                IconButton(onClick = { onAction(PromotionAction.Refresh) }) {
-                    Icon(
-                        imageVector = Icons.Filled.Refresh,
-                        contentDescription = "刷新",
-                        modifier = Modifier.size(20.dp)
+            onRefresh = { onAction(PromotionAction.Refresh) }
+        )
+
+        PromotionScopeSwitch(
+            selectedTab = state.selectedTab,
+            applyCount = applyCount,
+            onSelect = { onAction(PromotionAction.SelectTab(it)) },
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+        )
+
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            when (state.selectedTab) {
+                PromotionTab.APPLY -> when {
+                    state.isLoading && state.permit.isEmpty() ->
+                        PromotionLoadingBox(Modifier.fillMaxSize())
+
+                    state.permit.isEmpty() && state.reason.isEmpty() ->
+                        PromotionEmptyState(
+                            onRefresh = { onAction(PromotionAction.Refresh) },
+                            modifier = Modifier.fillMaxSize()
+                        )
+
+                    else -> Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(applyScrollState)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        PromotionDatesSection(
+                            state = state,
+                            onAction = onAction,
+                            columns = 1
+                        )
+                        PromotionApplyFormSections(
+                            state = state,
+                            onAction = onAction,
+                            minEditorHeight = 168.dp,
+                            maxEditorHeight = 300.dp
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
+                }
+
+                PromotionTab.HISTORY -> Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(historyScrollState)
+                        .padding(
+                            start = 12.dp,
+                            end = 12.dp,
+                            top = 6.dp,
+                            bottom = navBarBottom + 18.dp
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    PromotionApplicationsSection(
+                        state = state,
+                        onAction = onAction,
+                        columns = 1,
+                        wrapInCard = false
                     )
                 }
             }
-        )
-        PromotionTabbedContent(
-            state = state,
-            onAction = onAction,
-            scrollState = scrollState,
-            modifier = Modifier.fillMaxSize()
-        )
+        }
+
+        if (showSubmitBar) {
+            PromotionSubmitBar(
+                state = state,
+                onSubmit = { onAction(PromotionAction.Submit) },
+                bottomInset = navBarBottom
+            )
+        }
     }
 }

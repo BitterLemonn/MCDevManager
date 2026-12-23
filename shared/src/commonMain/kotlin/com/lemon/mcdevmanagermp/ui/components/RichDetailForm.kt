@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.data.common.NetworkState
 import com.lemon.mcdevmanagermp.data.repository.FileUploadRepositoryImpl
@@ -104,10 +106,16 @@ fun RichDetailForm(
     modifier: Modifier = Modifier,
     syncFromPeHtml: (() -> String?)? = null,
     showPreviewButton: Boolean = true,
-    required: Boolean = false
+    required: Boolean = false,
+    embedInCard: Boolean = true,
+    showTitle: Boolean = true,
+    minEditorHeight: Dp = 300.dp,
+    maxEditorHeight: Dp = 480.dp,
+    externalRichState: RichTextState? = null,
+    syncExternally: Boolean = false
 ) {
     val colors = LocalAppColors.current
-    val richState = rememberRichTextState()
+    val richState = externalRichState ?: rememberRichTextState()
     val scope = rememberCoroutineScope()
     var showPreview by remember { mutableStateOf(false) }
     var previewHtml by remember { mutableStateOf("") }
@@ -116,17 +124,19 @@ fun RichDetailForm(
     val maxCharCount = 1000
     val isOverLimit = charCount > maxCharCount
 
-    // 回显：仅按 echoKey 变化一次，避免与下方 toHtml 同步形成循环
-    LaunchedEffect(echoKey) {
-        html.takeIf { it.isNotEmpty() }?.let {
-            richState.setHtml(it)
-            // setHtml 后光标默认落在末尾，会导致编辑器滚动到底；移到开头以默认显示第一行
-            richState.selection = TextRange(0)
+    if (!syncExternally) {
+        // 回显：仅按 echoKey 变化一次，避免与下方 toHtml 同步形成循环
+        LaunchedEffect(echoKey) {
+            html.takeIf { it.isNotEmpty() }?.let {
+                richState.setHtml(it)
+                // setHtml 后光标默认落在末尾，会导致编辑器滚动到底；移到开头以默认显示第一行
+                richState.selection = TextRange(0)
+            }
         }
-    }
-    // 编辑/规范化后同步 HTML 到 VM（toHtml 为 suspend，置于协程内）
-    LaunchedEffect(richState.annotatedString) {
-        onHtmlChange(sanitizeDetailHtml(richState.toHtml()))
+        // 编辑/规范化后同步 HTML 到 VM（toHtml 为 suspend，置于协程内）
+        LaunchedEffect(richState.annotatedString) {
+            onHtmlChange(sanitizeDetailHtml(richState.toHtml()))
+        }
     }
 
     var isUploadingImage by remember { mutableStateOf(false) }
@@ -175,15 +185,15 @@ fun RichDetailForm(
         }
     }
 
-    FormSection(
-        title = title,
-        modifier = modifier,
-        required = required
-    ) {
+    val editorContent: @Composable () -> Unit = {
+        if (!embedInCard && showTitle) {
+            FieldLabel(text = title, required = required)
+        }
         RichTextToolbar(
             richState = richState,
             onPickImage = { if (!isUploadingImage) imagePicker.launch() },
             isUploadingImage = isUploadingImage,
+            toolbarContainerColor = if (embedInCard) colors.surfaceContainerHigh else colors.surfaceContainerHighest,
             onPreview = {
                 scope.launch {
                     previewHtml = sanitizeDetailHtml(richState.toHtml()); showPreview = true
@@ -230,19 +240,23 @@ fun RichDetailForm(
             )
         }
         Text(
-            text = "支持插入图片（自动上传至网易服务器），效果可点击预览查看",
+            text = if (showPreviewButton) {
+                "支持插入图片（自动上传至网易服务器），效果可点击预览查看"
+            } else {
+                "支持插入图片（自动上传至网易服务器）"
+            },
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp)
+            modifier = Modifier.padding(top = 2.dp)
         )
         CompositionLocalProvider(LocalImageLoader provides SketchImageLoader) {
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 300.dp, max = 480.dp),
+                    .heightIn(min = minEditorHeight, max = maxEditorHeight),
                 shape = RoundedCornerShape(12.dp),
                 color = colors.scheme.surface,
-                tonalElevation = 1.dp,
+                tonalElevation = if (embedInCard) 1.dp else 0.dp,
                 border = BorderStroke(1.dp, if (isOverLimit) colors.error else colors.outlineVariant)
             ) {
                 RichTextEditor(
@@ -265,6 +279,23 @@ fun RichDetailForm(
             )
         }
     }
+
+    if (embedInCard) {
+        FormSection(
+            title = title,
+            modifier = modifier,
+            required = required
+        ) {
+            editorContent()
+        }
+    } else {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            editorContent()
+        }
+    }
     if (showPreview) {
         PePreviewDialog(
             html = previewHtml,
@@ -284,6 +315,7 @@ private fun RichTextToolbar(
     onPickImage: () -> Unit,
     onPreview: () -> Unit,
     modifier: Modifier = Modifier,
+    toolbarContainerColor: Color = LocalAppColors.current.surfaceContainerHigh,
     onSyncFromPe: (() -> Unit)? = null,
     showPreviewButton: Boolean = true,
     isUploadingImage: Boolean = false
@@ -295,8 +327,8 @@ private fun RichTextToolbar(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(10.dp),
-        color = colors.surfaceContainerHigh,
-        tonalElevation = 1.dp
+        color = toolbarContainerColor,
+        tonalElevation = 0.dp
     ) {
         Row(
             modifier = Modifier
