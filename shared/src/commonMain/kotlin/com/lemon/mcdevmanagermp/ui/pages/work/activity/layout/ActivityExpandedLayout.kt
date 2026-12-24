@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -114,14 +115,16 @@ internal fun ActivityExpandedLayout(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "📋",
-                        style = MaterialTheme.typography.displayMedium
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.EventNote,
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.size(48.dp)
                     )
                     Text(
                         text = "暂无活动数据",
                         style = MaterialTheme.typography.bodyLarge,
-                        color = colors.onSurfaceVariant.copy(alpha = 0.6f)
+                        color = colors.onSurfaceVariant
                     )
                 }
             }

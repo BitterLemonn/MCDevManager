@@ -1,10 +1,7 @@
 package com.lemon.mcdevmanagermp.ui.pages.analyze.realtimeProfit.layout
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,8 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,13 +31,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBar
 import com.lemon.mcdevmanagermp.ui.components.IncomeVisibilityToggleButton
 import com.lemon.mcdevmanagermp.ui.components.LocalIncomePrivacy
 import com.lemon.mcdevmanagermp.ui.components.maskIncome
+import com.lemon.mcdevmanagermp.ui.components.tabularNumbers
 import com.lemon.mcdevmanagermp.ui.iconpack.Calendar
 import com.lemon.mcdevmanagermp.ui.iconpack.IconPack
 import com.lemon.mcdevmanagermp.ui.pages.analyze.realtimeProfit.RealtimeProfitAction
@@ -71,9 +69,12 @@ internal fun RealtimeProfitCompactLayout(
     val todayStr = remember {
         Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
     }
-    val scrollState = remember { ScrollState(0) }
+    val listState = rememberLazyListState()
     val collapseFraction by remember {
-        derivedStateOf { (scrollState.value / 100f).coerceIn(0f, 1f) }
+        derivedStateOf {
+            if (listState.firstVisibleItemIndex > 0) 1f
+            else (listState.firstVisibleItemScrollOffset / 100f).coerceIn(0f, 1f)
+        }
     }
 
     Column(
@@ -90,16 +91,16 @@ internal fun RealtimeProfitCompactLayout(
                 IncomeVisibilityToggleButton()
                 IconButton(onClick = { onAction(RealtimeProfitAction.ToggleDateSelector) }) {
                     Icon(
-                        imageVector = IconPack.Calendar,
+                        imageVector = Icons.Filled.CalendarMonth,
                         contentDescription = "选择日期",
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
                 IconButton(onClick = { onAction(RealtimeProfitAction.RefreshData) }) {
                     Icon(
                         imageVector = Icons.Filled.Refresh,
                         contentDescription = "刷新",
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
@@ -141,6 +142,7 @@ internal fun RealtimeProfitCompactLayout(
                 }
             } else {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -183,8 +185,7 @@ internal fun SummaryCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh),
-        shape = RoundedCornerShape(12.dp),
-
+        shape = MaterialTheme.shapes.medium,
     ) {
         Row(
             modifier = Modifier
@@ -200,14 +201,14 @@ internal fun SummaryCard(
             ) {
                 Text(
                     text = "$totalDiamond".maskIncome(isIncomeHidden),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.tabularNumbers(),
                     fontWeight = FontWeight.Bold,
-                    color = colors.textColor
+                    color = colors.onSurface
                 )
                 Spacer(Modifier.width(6.dp))
                 Image(
                     painter = painterResource(Res.drawable.ic_diamond),
-                    contentDescription = "diamond",
+                    contentDescription = null,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -226,14 +227,14 @@ internal fun SummaryCard(
             ) {
                 Text(
                     text = "$totalPoints".maskIncome(isIncomeHidden),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.tabularNumbers(),
                     fontWeight = FontWeight.Bold,
-                    color = colors.textColor
+                    color = colors.onSurface
                 )
                 Spacer(Modifier.width(6.dp))
                 Image(
                     painter = painterResource(Res.drawable.ic_emerald),
-                    contentDescription = "emerald",
+                    contentDescription = null,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -264,25 +265,16 @@ internal fun TimeInfoRow(
             } else {
                 checkDay
             },
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.tabularNumbers(),
             color = colors.onSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
         if (isToday) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onRefresh
-                    )
-                    .padding(4.dp)
-            ) {
+            IconButton(onClick = onRefresh) {
                 Icon(
                     imageVector = Icons.Filled.Refresh,
                     contentDescription = "刷新",
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(20.dp),
                     tint = colors.onSurfaceVariant
                 )
             }

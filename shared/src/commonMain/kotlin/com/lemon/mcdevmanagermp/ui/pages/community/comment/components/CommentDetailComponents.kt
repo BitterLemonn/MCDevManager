@@ -24,8 +24,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.NavigateBefore
-import androidx.compose.material.icons.automirrored.filled.NavigateNext
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AttachFile
@@ -148,14 +149,14 @@ internal fun CommentDetailWorkspace(
                         }
                         IconButton(onClick = { onSelectPrev?.invoke() }, enabled = onSelectPrev != null) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                                 contentDescription = "上一条",
                                 modifier = Modifier.size(22.dp)
                             )
                         }
                         IconButton(onClick = { onSelectNext?.invoke() }, enabled = onSelectNext != null) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.NavigateNext,
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                 contentDescription = "下一条",
                                 modifier = Modifier.size(22.dp)
                             )
@@ -197,7 +198,7 @@ internal fun CommentDetailWorkspace(
                             modifier = Modifier.size(34.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                                 contentDescription = "上一条",
                                 modifier = Modifier.size(20.dp)
                             )
@@ -208,7 +209,7 @@ internal fun CommentDetailWorkspace(
                             modifier = Modifier.size(34.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.AutoMirrored.Filled.NavigateNext,
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                 contentDescription = "下一条",
                                 modifier = Modifier.size(20.dp)
                             )
@@ -810,7 +811,7 @@ private fun ConflictDetailBlock(conflict: ConflictModsVO) {
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(
-                imageVector = Icons.Filled.WarningAmber,
+                imageVector = Icons.Filled.Warning,
                 contentDescription = null,
                 tint = colors.scheme.onErrorContainer,
                 modifier = Modifier.size(16.dp)

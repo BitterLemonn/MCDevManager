@@ -23,12 +23,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.ShowChart
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -38,12 +45,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.lemon.mcdevmanagermp.ui.iconpack.Analyze
-import com.lemon.mcdevmanagermp.ui.iconpack.Calendar
-import com.lemon.mcdevmanagermp.ui.iconpack.IconPack
-import com.lemon.mcdevmanagermp.ui.iconpack.Profit
-import com.lemon.mcdevmanagermp.ui.iconpack.Total
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 
 /**
@@ -77,7 +78,7 @@ fun AnalyzeContent(
 
         AnalyzeGroupCard {
             AnalyzeItem(
-                icon = IconPack.Analyze,
+                icon = Icons.AutoMirrored.Filled.ShowChart,
                 title = "数据追踪",
                 subtitle = "多资源每日数据对比分析",
                 onClick = { onNavigateToSubPage(AnalyzeSubPage.DayDetail) }
@@ -90,7 +91,7 @@ fun AnalyzeContent(
             )
 
             AnalyzeItem(
-                icon = IconPack.Total,
+                icon = Icons.Filled.BarChart,
                 title = "数据汇总",
                 subtitle = "按月查看资源汇总统计",
                 onClick = { onNavigateToSubPage(AnalyzeSubPage.MonthDetail) }
@@ -103,7 +104,7 @@ fun AnalyzeContent(
             )
 
             AnalyzeItem(
-                icon = IconPack.Calendar,
+                icon = Icons.Filled.Insights,
                 title = "模组分析",
                 subtitle = "查看模组的购买、日活、粉丝等趋势分析",
                 onClick = { onNavigateToSubPage(AnalyzeSubPage.ModAnalysis()) }
@@ -116,7 +117,7 @@ fun AnalyzeContent(
             )
 
             AnalyzeItem(
-                icon = IconPack.Profit,
+                icon = Icons.Filled.Payments,
                 title = "实时收益",
                 subtitle = "查看今日各资源的实时收益数据",
                 onClick = { onNavigateToSubPage(AnalyzeSubPage.RealtimeProfit) }
@@ -161,7 +162,7 @@ private fun AnalyzeItem(
             .hoverable(interactionSource)
             .clickable(
                 interactionSource = interactionSource,
-                indication = null,
+                indication = ripple(),
                 onClick = onClick
             )
             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -170,14 +171,14 @@ private fun AnalyzeItem(
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(colors.primary.copy(alpha = 0.12f)),
+                .clip(MaterialTheme.shapes.small)
+                .background(colors.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = title,
-                tint = colors.primary,
+                tint = colors.onPrimaryContainer,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -189,7 +190,7 @@ private fun AnalyzeItem(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
-                color = colors.textColor
+                color = colors.onSurface
             )
             Text(
                 text = subtitle,
@@ -199,11 +200,11 @@ private fun AnalyzeItem(
         }
 
         if (showArrow) {
-            Text(
-                text = "›",
-                fontSize = 20.sp,
-                color = colors.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp)
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(24.dp)
             )
         }
     }

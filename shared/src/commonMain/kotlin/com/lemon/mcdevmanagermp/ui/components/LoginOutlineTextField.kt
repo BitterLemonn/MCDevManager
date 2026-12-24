@@ -7,6 +7,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.VisualTransformation
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 
@@ -33,13 +34,13 @@ fun LoginOutlineTextField(
             .then(modifier),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = colors.primary,
-            focusedTextColor = colors.textColor,
+            focusedTextColor = colors.onSurface,
             focusedLabelColor = colors.primary,
-            focusedContainerColor = colors.background,
-            unfocusedLabelColor = colors.secondary,
-            unfocusedBorderColor = colors.secondary,
-            unfocusedTextColor = colors.textColor,
-            unfocusedContainerColor = colors.surface,
+            focusedContainerColor = Color.Transparent,
+            unfocusedLabelColor = colors.onSurfaceVariant,
+            unfocusedBorderColor = colors.outline,
+            unfocusedTextColor = colors.onSurface,
+            unfocusedContainerColor = Color.Transparent,
         ),
         keyboardOptions = keyboardOptions,
         singleLine = singleLine,

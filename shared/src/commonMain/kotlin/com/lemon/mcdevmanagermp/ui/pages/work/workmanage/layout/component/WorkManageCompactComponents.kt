@@ -30,7 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Close
@@ -43,6 +43,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -235,79 +236,54 @@ private fun CompactWorkTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(50.dp)
+            .height(56.dp)
             .padding(start = 4.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = ripple(bounded = false, radius = 20.dp),
-                    onClick = onBack
-                ),
-            contentAlignment = Alignment.Center
-        ) {
+        IconButton(onClick = onBack) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "返回",
-                tint = colors.textColor,
+                tint = colors.onSurface,
                 modifier = Modifier.size(24.dp)
             )
         }
 
+        Spacer(Modifier.width(8.dp))
+
         Text(
             text = "资源管理",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.textColor,
+            style = MaterialTheme.typography.titleLarge,
+            color = colors.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
 
+        Spacer(Modifier.width(12.dp))
+
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             if (canAddArchive) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = ripple(bounded = false, radius = 18.dp),
-                            onClick = onOpenAddArchive
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
+                IconButton(onClick = onOpenAddArchive) {
                     Icon(
                         imageVector = Icons.Filled.Archive,
                         contentDescription = "添加归档",
                         tint = colors.onSurfaceVariant,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .clickable(
-                        enabled = !isRefreshing,
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(bounded = false, radius = 18.dp),
-                        onClick = onRefresh
-                    ),
-                contentAlignment = Alignment.Center
+            IconButton(
+                onClick = onRefresh,
+                enabled = !isRefreshing,
             ) {
                 if (isRefreshing) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp,
                         color = colors.primary
                     )
@@ -316,7 +292,7 @@ private fun CompactWorkTopBar(
                         imageVector = Icons.Filled.Refresh,
                         contentDescription = "刷新",
                         tint = colors.onSurfaceVariant,
-                        modifier = Modifier.size(19.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
@@ -326,7 +302,7 @@ private fun CompactWorkTopBar(
             // 唯一高强调主动作：新增作品
             Box(
                 modifier = Modifier
-                    .size(30.dp)
+                    .size(36.dp)
                     .clip(CircleShape)
                     .background(colors.primaryContainer)
                     .clickable(
@@ -340,7 +316,7 @@ private fun CompactWorkTopBar(
                     imageVector = Icons.Filled.Add,
                     contentDescription = "新增作品",
                     tint = colors.onPrimaryContainer,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }

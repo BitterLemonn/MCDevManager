@@ -1,12 +1,6 @@
 package com.lemon.mcdevmanagermp.ui.pages.analyze
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +12,7 @@ import com.lemon.mcdevmanagermp.ui.pages.analyze.dayDetail.DayDetailPage
 import com.lemon.mcdevmanagermp.ui.pages.analyze.modAnalysis.ModAnalysisPage
 import com.lemon.mcdevmanagermp.ui.pages.analyze.monthDetail.MonthDetailPage
 import com.lemon.mcdevmanagermp.ui.pages.analyze.realtimeProfit.RealtimeProfitPage
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 
 /**
  * 数据分析 Tab 内容包装
@@ -36,15 +31,7 @@ fun AnalyzeTabContent(
     AnimatedContent(
         targetState = currentSubPage,
         transitionSpec = {
-            if (targetState != null && initialState == null) {
-                // 进入子页面：从右滑入
-                (fadeIn(tween(300)) + slideInHorizontally(tween(300)) { it })
-                    .togetherWith(fadeOut(tween(300)) + slideOutHorizontally(tween(300)) { -it })
-            } else {
-                // 返回列表：从左滑入
-                (fadeIn(tween(300)) + slideInHorizontally(tween(300)) { -it })
-                    .togetherWith(fadeOut(tween(300)) + slideOutHorizontally(tween(300)) { it })
-            }
+            AppMotion.sharedAxisX(forward = targetState != null && initialState == null)
         },
         label = "analyze_subpage"
     ) { subPage ->

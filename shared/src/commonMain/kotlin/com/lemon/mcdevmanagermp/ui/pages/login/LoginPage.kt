@@ -1,6 +1,7 @@
 package com.lemon.mcdevmanagermp.ui.pages.login
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -28,9 +29,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.ArrowDropUp
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -39,6 +42,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -54,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -85,6 +96,7 @@ import com.lemon.mcdevmanagermp.ui.iconpack.IconPack
 import com.lemon.mcdevmanagermp.ui.iconpack.NoShow
 import com.lemon.mcdevmanagermp.ui.iconpack.Setting
 import com.lemon.mcdevmanagermp.ui.iconpack.Show
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 import mcdevmanagermpr.shared.generated.resources.Res
 import mcdevmanagermpr.shared.generated.resources.ic_mc
@@ -136,26 +148,20 @@ private fun LoginContent(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background),
+            .background(colors.surface)
+            .imePadding(),
         contentAlignment = Alignment.Center
     ) {
         // Back button
         if (onBack != null) {
-            Box(
+            IconButton(
+                onClick = onBack,
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(start = 16.dp, top = 16.dp + statusBarTop, end = 16.dp, bottom = 16.dp)
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onBack
-                    ),
-                contentAlignment = Alignment.Center
+                    .padding(start = 8.dp, top = 8.dp + statusBarTop)
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "返回",
                     tint = colors.onSurface,
                     modifier = Modifier.size(24.dp)
@@ -165,21 +171,14 @@ private fun LoginContent(
 
         // Settings button
         if (onNavigateToSettings != null) {
-            Box(
+            IconButton(
+                onClick = onNavigateToSettings,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(start = 16.dp, top = 16.dp + statusBarTop, end = 16.dp, bottom = 16.dp)
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onNavigateToSettings
-                    ),
-                contentAlignment = Alignment.Center
+                    .padding(end = 8.dp, top = 8.dp + statusBarTop)
             ) {
                 Icon(
-                    imageVector = IconPack.Setting,
+                    imageVector = Icons.Filled.Settings,
                     contentDescription = "设置",
                     tint = colors.onSurface,
                     modifier = Modifier.size(24.dp)
@@ -190,8 +189,10 @@ private fun LoginContent(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
-                .width(560.dp)
-                .padding(horizontal = 24.dp)
+                .widthIn(max = 560.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 24.dp)
         ) {
             Image(
                 painter = painterResource(Res.drawable.ic_mc),
@@ -205,13 +206,17 @@ private fun LoginContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(colors.surface)
+                    .clip(MaterialTheme.shapes.large)
+                    .background(colors.surfaceContainerLow)
+                    .animateContentSize()
                     .padding(28.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 AnimatedContent(
                     targetState = state.isUsingCookies,
+                    transitionSpec = {
+                        AppMotion.fadeThrough().using(AppMotion.sizeTransform())
+                    },
                     label = "login_mode"
                 ) { useCookies ->
                     if (useCookies) {
@@ -226,15 +231,9 @@ private fun LoginContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),
-                    shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.primary,
                         contentColor = colors.onPrimary
-                    ),
-                    elevation = ButtonDefaults.buttonElevation(
-                        defaultElevation = 6.dp,
-                        pressedElevation = 10.dp,
-                        hoveredElevation = 8.dp
                     ),
                     enabled = !state.isLoading
                 ) {
@@ -247,8 +246,7 @@ private fun LoginContent(
                     } else {
                         Text(
                             text = "登录",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.labelLarge,
                         )
                     }
                 }
@@ -259,42 +257,35 @@ private fun LoginContent(
                 ) {
                     HorizontalDivider(
                         modifier = Modifier.weight(1f),
-                        color = colors.divider,
+                        color = colors.outlineVariant,
                         thickness = 1.dp
                     )
                     Text(
                         text = "或",
                         modifier = Modifier.padding(horizontal = 16.dp),
-                        color = colors.onSurface.copy(alpha = 0.5f),
-                        fontSize = 14.sp
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium
                     )
                     HorizontalDivider(
                         modifier = Modifier.weight(1f),
-                        color = colors.divider,
+                        color = colors.outlineVariant,
                         thickness = 1.dp
                     )
                 }
 
-                Button(
+                FilledTonalButton(
                     onClick = { onAction(LoginAction.ToggleCookies) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.danger,
-                        contentColor = colors.onPrimary
-                    ),
-                    elevation = ButtonDefaults.buttonElevation(
-                        defaultElevation = 4.dp,
-                        pressedElevation = 8.dp,
-                        hoveredElevation = 6.dp
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = colors.secondaryContainer,
+                        contentColor = colors.onSecondaryContainer
                     )
                 ) {
                     Text(
                         text = if (state.isUsingCookies) "使用邮箱登录" else "使用Cookies登录",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium
+                        style = MaterialTheme.typography.labelLarge,
                     )
                 }
             }
@@ -339,11 +330,17 @@ private fun EmailPasswordForm(
                 },
                 trailingIcon = if (state.savedAccounts.isNotEmpty()) {
                     {
+                        val arrowRotation by animateFloatAsState(
+                            targetValue = if (expanded) 180f else 0f,
+                            animationSpec = AppMotion.standardFloatSpec(),
+                            label = "loginAccountArrow",
+                        )
                         IconButton(onClick = { expanded = !expanded }) {
                             Icon(
-                                imageVector = if (expanded) Icons.Filled.ArrowDropUp else Icons.Filled.ArrowDropDown,
+                                imageVector = Icons.Filled.KeyboardArrowDown,
                                 contentDescription = "切换账号",
-                                tint = colors.primary
+                                tint = colors.primary,
+                                modifier = Modifier.rotate(arrowRotation)
                             )
                         }
                     }
@@ -434,10 +431,10 @@ private fun EmailPasswordForm(
             trailingIcon = {
                 IconButton(onClick = { onAction(LoginAction.TogglePasswordVisibility) }) {
                     Icon(
-                        imageVector = if (state.isPasswordVisible) IconPack.NoShow else IconPack.Show,
+                        imageVector = if (state.isPasswordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                         contentDescription = if (state.isPasswordVisible) "隐藏密码" else "显示密码",
                         tint = colors.primary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             },

@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.data.repository.normalizeMonthKey
+import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBarHeight
 import com.lemon.mcdevmanagermp.ui.components.FinanceSkeletonCard
 import com.lemon.mcdevmanagermp.ui.pages.income.IncomeAction
 import com.lemon.mcdevmanagermp.ui.pages.income.IncomeState
@@ -75,7 +76,7 @@ internal fun CompactIncomeLayout(
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
-                    top = statusBarTop + 60.dp,
+                    top = statusBarTop + CollapsingTopBarHeight + 4.dp,
                     bottom = navBarBottom + 20.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)

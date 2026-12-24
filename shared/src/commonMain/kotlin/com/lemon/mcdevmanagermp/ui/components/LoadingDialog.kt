@@ -4,11 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -34,10 +32,11 @@ fun LoadingDialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
     ) {
-        Card(
+        Surface(
             modifier = modifier,
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh)
+            shape = MaterialTheme.shapes.extraLarge,
+            color = colors.surfaceContainerHigh,
+            shadowElevation = 6.dp,
         ) {
             Row(
                 modifier = Modifier.padding(24.dp),
@@ -52,7 +51,7 @@ fun LoadingDialog(
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = colors.textColor
+                    color = colors.onSurface
                 )
             }
         }

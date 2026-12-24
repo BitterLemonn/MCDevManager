@@ -29,11 +29,11 @@ object DayDetailMetricType {
  * 多资源图表颜色
  */
 val CHART_COLORS = listOf(
-    Color(0x42 / 255f, 0x85 / 255f, 0xF4 / 255f),  // 蓝 #4285F4
-    Color(0xEA / 255f, 0x43 / 255f, 0x35 / 255f),  // 红 #EA4335
-    Color(0x34 / 255f, 0xA8 / 255f, 0x53 / 255f),  // 绿 #34A853
-    Color(0xFB / 255f, 0xBC / 255f, 0x05 / 255f),  // 黄 #FBBC05
-    Color(0x9C / 255f, 0x27 / 255f, 0xB0 / 255f),  // 紫 #9C27B0
+    Color(0xFF1A73E8),  // 蓝
+    Color(0xFFD93025),  // 红
+    Color(0xFF1E8E3E),  // 绿
+    Color(0xFFC26401),  // 琥珀
+    Color(0xFF8E24AA),  // 紫
 )
 
 data class DayDetailState(

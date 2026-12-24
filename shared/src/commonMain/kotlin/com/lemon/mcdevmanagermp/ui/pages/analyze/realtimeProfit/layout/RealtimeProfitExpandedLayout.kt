@@ -1,5 +1,6 @@
 package com.lemon.mcdevmanagermp.ui.pages.analyze.realtimeProfit.layout
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -22,11 +23,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.ripple
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +57,7 @@ import com.lemon.mcdevmanagermp.ui.pages.analyze.realtimeProfit.RealtimeProfitAc
 import com.lemon.mcdevmanagermp.ui.pages.analyze.realtimeProfit.RealtimeProfitItemCard
 import com.lemon.mcdevmanagermp.ui.pages.analyze.realtimeProfit.RealtimeProfitState
 import com.lemon.mcdevmanagermp.ui.pages.analyze.realtimeProfit.components.RealtimeProfitDatePicker
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -100,16 +104,16 @@ internal fun RealtimeProfitExpandedLayout(
                 IncomeVisibilityToggleButton()
                 IconButton(onClick = { onAction(RealtimeProfitAction.ToggleDateSelector) }) {
                     Icon(
-                        imageVector = IconPack.Calendar,
+                        imageVector = Icons.Filled.CalendarMonth,
                         contentDescription = "选择日期",
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
                 IconButton(onClick = { onAction(RealtimeProfitAction.RefreshData) }) {
                     Icon(
                         imageVector = Icons.Filled.Refresh,
                         contentDescription = "刷新",
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
@@ -170,11 +174,12 @@ internal fun RealtimeProfitExpandedLayout(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .animateItem(placementSpec = AppMotion.itemPlacementSpec())
+                                    .clip(MaterialTheme.shapes.medium)
                                     .hoverable(itemInteractionSource)
                                     .clickable(
                                         interactionSource = itemInteractionSource,
-                                        indication = null,
+                                        indication = ripple(),
                                         onClick = { selectedIid = iid }
                                     )
                             ) {
@@ -193,9 +198,8 @@ internal fun RealtimeProfitExpandedLayout(
             }
 
             // 分隔线
-            HorizontalDivider(
+            VerticalDivider(
                 modifier = Modifier
-                    .width(1.dp)
                     .fillMaxHeight()
                     .padding(vertical = 8.dp),
                 color = colors.outlineVariant,
@@ -203,20 +207,23 @@ internal fun RealtimeProfitExpandedLayout(
             )
 
             // 右侧：订单详情
-            Box(
+            AnimatedContent(
+                targetState = effectiveSelectedIid,
+                transitionSpec = { AppMotion.fadeThrough() },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                if (effectiveSelectedIid != null) {
-                    val data = state.profitMap[effectiveSelectedIid]
-                    val name = state.resList.find { it.itemId == effectiveSelectedIid }?.itemName
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                label = "realtime_order_detail",
+            ) { targetIid ->
+                if (targetIid != null) {
+                    val data = state.profitMap[targetIid]
+                    val name = state.resList.find { it.itemId == targetIid }?.itemName
                         ?: "未知资源"
                     if (data != null) {
                         ExpandedOrderDetail(
                             name = name,
-                            iid = effectiveSelectedIid,
+                            iid = targetIid,
                             data = data
                         )
                     }

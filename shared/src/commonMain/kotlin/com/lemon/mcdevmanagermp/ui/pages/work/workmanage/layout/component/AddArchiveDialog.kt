@@ -96,9 +96,9 @@ internal fun AddArchiveDialog(
                 .padding(horizontal = 20.dp, vertical = 24.dp)
                 .widthIn(max = 520.dp)
                 .heightIn(max = 620.dp),
-            shape = RoundedCornerShape(20.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             color = colors.surfaceContainerHigh,
-            tonalElevation = 6.dp
+            shadowElevation = 6.dp
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 // 标题栏
@@ -122,13 +122,13 @@ internal fun AddArchiveDialog(
                             modifier = Modifier.size(18.dp)
                         )
                     }
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "添加归档",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = colors.textColor
+                            color = colors.onSurface
                         )
                         Text(
                             text = "选择要隐藏出主列表的作品（仅本地生效）",
@@ -136,6 +136,7 @@ internal fun AddArchiveDialog(
                             color = colors.onSurfaceVariant
                         )
                     }
+                    Spacer(Modifier.width(12.dp))
                     IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Filled.Close,

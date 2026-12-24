@@ -1,5 +1,6 @@
 package com.lemon.mcdevmanagermp.ui.pages.incomeDetail.layout
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -37,6 +38,7 @@ import com.lemon.mcdevmanagermp.ui.pages.incomeDetail.components.ModuleIncomeCar
 import com.lemon.mcdevmanagermp.ui.pages.incomeDetail.components.ModuleSectionHeader
 import com.lemon.mcdevmanagermp.ui.pages.incomeDetail.components.MonthNavigatorBar
 import com.lemon.mcdevmanagermp.ui.pages.incomeDetail.components.ProfitHeroSummaryCard
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 import com.lemon.mcdevmanagermp.utils.ActualModuleIncomeSummary
 import com.lemon.mcdevmanagermp.utils.ModuleIncomeDetail
@@ -114,32 +116,40 @@ internal fun IncomeDetailExpandedLayout(
                     LoadErrorBanner(message = message, onRetry = onRefresh)
                 }
 
-                if (state.isLoading) {
-                    FinanceSkeletonCard(lineCount = 4)
-                    FinanceSkeletonCard(lineCount = 3)
-                } else {
-                    ProfitHeroSummaryCard(
-                        profitData = state.profitData,
-                        modules = estimatedModules,
-                        showTaxEstimate = !state.isEnterprise
-                    )
+                AnimatedContent(
+                    targetState = state.isLoading,
+                    transitionSpec = { AppMotion.fadeThrough() },
+                    label = "income_detail_left_load",
+                ) { loading ->
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (loading) {
+                            FinanceSkeletonCard(lineCount = 4)
+                            FinanceSkeletonCard(lineCount = 3)
+                        } else {
+                            ProfitHeroSummaryCard(
+                                profitData = state.profitData,
+                                modules = estimatedModules,
+                                showTaxEstimate = !state.isEnterprise
+                            )
 
-                    EcoFeeReverseCard(
-                        selectedMonth = state.selectedMonth,
-                        profitData = state.ecoFeeProfitData,
-                        settlement = state.settlement,
-                        isSettlementLoading = state.isSettlementLoading,
-                        settlementError = state.settlementError,
-                        needsReview = state.needsEcoFeeReview,
-                        dataReady = dataReady,
-                        onRetry = onRefresh
-                    )
+                            EcoFeeReverseCard(
+                                selectedMonth = state.selectedMonth,
+                                profitData = state.ecoFeeProfitData,
+                                settlement = state.settlement,
+                                isSettlementLoading = state.isSettlementLoading,
+                                settlementError = state.settlementError,
+                                needsReview = state.needsEcoFeeReview,
+                                dataReady = dataReady,
+                                onRetry = onRefresh
+                            )
 
-                    EcoFeeHistoryCard(
-                        history = state.ecoFeeHistory,
-                        selectedMonth = state.selectedMonth,
-                        onSelectMonth = onSelectMonth
-                    )
+                            EcoFeeHistoryCard(
+                                history = state.ecoFeeHistory,
+                                selectedMonth = state.selectedMonth,
+                                onSelectMonth = onSelectMonth
+                            )
+                        }
+                    }
                 }
 
                 Spacer(Modifier.height(8.dp))
@@ -200,7 +210,10 @@ internal fun IncomeDetailExpandedLayout(
                                 key = { _, row -> row.joinToString("|") { it.moduleName } }
                             ) { rowIndex, rowModules ->
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .animateItem(placementSpec = AppMotion.itemPlacementSpec())
+                                        .height(IntrinsicSize.Min),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
                                     rowModules.forEachIndexed { colIndex, module ->

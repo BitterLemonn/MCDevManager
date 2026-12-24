@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ShowChart
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -88,14 +90,13 @@ internal fun DayDetailCompactLayout(
             collapseFraction = collapseFraction,
             onBack = onBack,
             actions = {
-                IncomeVisibilityToggleButton(tint = colors.textColor)
+                IncomeVisibilityToggleButton()
                 if (state.selectedIIDs.isNotEmpty()) {
                     IconButton(onClick = { onAction(DayDetailAction.RefreshData) }) {
                         Icon(
                             imageVector = Icons.Filled.Refresh,
                             contentDescription = "刷新",
-                            modifier = Modifier.size(20.dp),
-                            tint = colors.textColor
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 }
@@ -355,12 +356,12 @@ internal fun ChartHeaderRow(
                     .padding(2.dp)
             ) {
                 ChartTypeButton(
-                    icon = IconPack.LineChart,
+                    icon = Icons.AutoMirrored.Filled.ShowChart,
                     isSelected = chartType == ChartType.LINE,
                     onClick = { if (chartType != ChartType.LINE) onToggle() }
                 )
                 ChartTypeButton(
-                    icon = IconPack.BarChart,
+                    icon = Icons.Filled.BarChart,
                     isSelected = chartType == ChartType.COLUMN,
                     onClick = { if (chartType != ChartType.COLUMN) onToggle() }
                 )

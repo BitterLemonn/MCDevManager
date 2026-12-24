@@ -12,9 +12,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -63,7 +64,7 @@ fun PePreviewDialog(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(colors.scheme.background.copy(alpha = 0.92f))
+                    .background(colors.scrim.copy(alpha = 0.88f))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -99,7 +100,7 @@ fun PePreviewDialog(
                                 )
                             }
                             .size(width = imgW * FRAME_WIDTH, height = imgH * FRAME_HEIGHT)
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(MaterialTheme.shapes.extraSmall)
                             .background(Color.White)
                             // 拦截点击：避免滚动/点选展示框时误触外层关闭
                             .clickable(
@@ -120,14 +121,20 @@ fun PePreviewDialog(
                     }
                 }
 
-                Text(
-                    text = "点击任意处关闭",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
+                Surface(
+                    shape = CircleShape,
+                    color = colors.inverseSurface.copy(alpha = 0.85f),
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(bottom = 32.dp)
-                )
+                ) {
+                    Text(
+                        text = "点击任意处关闭",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.inverseOnSurface,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    )
+                }
             }
         }
     }

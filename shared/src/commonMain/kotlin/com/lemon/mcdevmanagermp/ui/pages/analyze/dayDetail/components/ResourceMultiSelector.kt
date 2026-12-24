@@ -1,5 +1,8 @@
 package com.lemon.mcdevmanagermp.ui.pages.analyze.dayDetail.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,11 +27,14 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -41,10 +47,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceData
 import com.lemon.mcdevmanagermp.ui.pages.analyze.dayDetail.CHART_COLORS
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 
 /**
@@ -102,27 +110,40 @@ internal fun ResourceMultiSelector(
                 }
             }
 
+            val iconRotation by animateFloatAsState(
+                targetValue = if (isExpanded) 45f else 0f,
+                animationSpec = AppMotion.expressiveSpring(),
+                label = "multiSelectIconRotation",
+            )
             Icon(
-                imageVector = if (isExpanded) Icons.Filled.Close else Icons.Filled.Add,
+                imageVector = Icons.Filled.Add,
                 contentDescription = if (isExpanded) "关闭" else "添加",
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(20.dp).rotate(iconRotation),
                 tint = colors.onSurfaceVariant
             )
         }
 
         // 展开的资源列表
-        if (isExpanded) {
-            Spacer(Modifier.height(8.dp))
+        AnimatedVisibility(
+            visible = isExpanded,
+            enter = AppMotion.expandVerticallyTransition(),
+            exit = AppMotion.shrinkVerticallyTransition(),
+        ) {
+            Column {
+                Spacer(Modifier.height(8.dp))
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-            ) {
-                ResourceListPanel(
-                    resList = resList,
-                    selectedIids = selectedIIDs,
-                    onToggleResource = onToggleResource
-                )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh),
+                    border = BorderStroke(1.dp, colors.outlineVariant),
+                ) {
+                    ResourceListPanel(
+                        resList = resList,
+                        selectedIids = selectedIIDs,
+                        onToggleResource = onToggleResource
+                    )
+                }
             }
         }
     }
@@ -139,42 +160,45 @@ private fun SelectedTag(
 ) {
     val colors = LocalAppColors.current
     val tagColor = CHART_COLORS[colorIndex.coerceAtMost(CHART_COLORS.size - 1)]
-    val bgColor = tagColor.copy(alpha = 0.12f)
 
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(bgColor)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(6.dp)
-                .clip(CircleShape)
-                .background(tagColor)
-        )
-        Spacer(Modifier.width(4.dp))
-        Text(
-            text = name.take(8),
-            style = MaterialTheme.typography.labelSmall,
-            color = tagColor,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1
-        )
-        Spacer(Modifier.width(2.dp))
-        IconButton(
-            onClick = onRemove,
-            modifier = Modifier.size(14.dp)
-        ) {
+    InputChip(
+        selected = true,
+        onClick = onRemove,
+        shape = MaterialTheme.shapes.small,
+        leadingIcon = {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(tagColor)
+            )
+        },
+        label = {
+            Text(
+                text = name.take(8),
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1
+            )
+        },
+        trailingIcon = {
             Icon(
                 imageVector = Icons.Filled.Close,
                 contentDescription = "移除",
-                modifier = Modifier.size(10.dp),
-                tint = tagColor
+                modifier = Modifier.size(18.dp),
             )
-        }
-    }
+        },
+        colors = InputChipDefaults.inputChipColors(
+            selectedContainerColor = colors.surfaceContainerHighest,
+            selectedLabelColor = colors.onSurface,
+            selectedTrailingIconColor = colors.onSurfaceVariant,
+        ),
+        border = InputChipDefaults.inputChipBorder(
+            enabled = true,
+            selected = true,
+            selectedBorderColor = colors.outlineVariant,
+            selectedBorderWidth = 1.dp,
+        ),
+    )
 }
 
 /**

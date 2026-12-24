@@ -67,7 +67,7 @@ internal fun DayDetailChart(
     val hideIncome = LocalIncomePrivacy.current.isHidden
     val maskAxis = hideIncome && (metricType == DayDetailMetricType.DIAMOND || metricType == DayDetailMetricType.POINTS)
 
-    key(chartType, metricType, detailData.keys, maskAxis) {
+    key(chartType, detailData.keys, maskAxis) {
         val modelProducer = remember { CartesianChartModelProducer() }
         val dateLabelsKey = remember { ExtraStore.Key<List<String>>() }
 

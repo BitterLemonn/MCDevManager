@@ -35,6 +35,9 @@ import com.lemon.mcdevmanagermp.data.vo.netease.work.SubmissionQuotaItemVO
 import com.lemon.mcdevmanagermp.ui.components.FinanceBadgeTone
 import com.lemon.mcdevmanagermp.ui.components.resolveColors
 import com.lemon.mcdevmanagermp.ui.components.tabularNumbers
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.getValue
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 
 /**
@@ -382,7 +385,12 @@ private fun QuotaProgressTrack(
 ) {
     val colors = LocalAppColors.current
     val toneColors = tone.resolveColors()
-    val fraction = if (limit > 0) (used.toFloat() / limit.toFloat()).coerceIn(0f, 1f) else 0f
+    val targetFraction = if (limit > 0) (used.toFloat() / limit.toFloat()).coerceIn(0f, 1f) else 0f
+    val fraction by animateFloatAsState(
+        targetValue = targetFraction,
+        animationSpec = AppMotion.progressSpec(),
+        label = "quotaProgress",
+    )
 
     Box(
         modifier = modifier

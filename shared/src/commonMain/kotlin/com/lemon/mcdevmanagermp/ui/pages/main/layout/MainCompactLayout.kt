@@ -1,6 +1,8 @@
 package com.lemon.mcdevmanagermp.ui.pages.main.layout
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -66,6 +68,7 @@ import com.lemon.mcdevmanagermp.ui.pages.main.MainState
 import com.lemon.mcdevmanagermp.ui.pages.main.MainTab
 import com.lemon.mcdevmanagermp.ui.pages.settings.SettingsContent
 import com.lemon.mcdevmanagermp.ui.pages.work.WorkContent
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 import com.lemon.mcdevmanagermp.utils.ProfitData
 import mcdevmanagermpr.shared.generated.resources.Res
@@ -109,16 +112,10 @@ internal fun CompactLayout(
             }
         }
     ) {
-        Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
+        Column(modifier = Modifier.fillMaxSize().background(colors.surface)) {
             AnimatedContent(
                 targetState = state.selectedTab,
-                transitionSpec = {
-                    val direction = if (
-                        MainTab.entries.indexOf(targetState) > MainTab.entries.indexOf(initialState)
-                    ) 1 else -1
-                    (fadeIn(tween(300)) + slideInHorizontally(tween(300)) { direction * it })
-                        .togetherWith(fadeOut(tween(300)) + slideOutHorizontally(tween(300)) { -direction * it })
-                },
+                transitionSpec = { AppMotion.fadeThrough() },
                 label = "tab_content",
                 modifier = Modifier.weight(1f)
             ) { targetTab ->
@@ -184,7 +181,7 @@ private fun TabNavigationBar(
                         modifier = Modifier.size(24.dp)
                     )
                 },
-                label = { Text(tab.label, fontSize = 11.sp) }
+                label = { Text(tab.label, style = MaterialTheme.typography.labelMedium) }
             )
         }
     }
@@ -231,8 +228,8 @@ internal fun CompactHomeTabContent(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Hi, ${userNickname ?: "开发者"}!",
+                            style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
-                            fontSize = MaterialTheme.typography.headlineSmall.fontSize,
                             color = colors.onPrimary
                         )
                         Spacer(Modifier.height(4.dp))
@@ -278,20 +275,23 @@ internal fun CompactHomeTabContent(
 
                 if (level != null) {
                     Spacer(Modifier.height(8.dp))
+                    val targetExpProgress = if (level.expCeiling > level.expFloor) {
+                        ((level.totalExp - level.expFloor) / (level.expCeiling - level.expFloor))
+                            .coerceIn(0.0, 1.0).toFloat()
+                    } else 0f
+                    val animatedExpProgress by animateFloatAsState(
+                        targetValue = targetExpProgress,
+                        animationSpec = AppMotion.progressSpec(),
+                        label = "levelExpProgress",
+                    )
                     LinearProgressIndicator(
-                        progress = {
-                            val progress = if (level.expCeiling > level.expFloor) {
-                                ((level.totalExp - level.expFloor) / (level.expCeiling - level.expFloor))
-                                    .coerceIn(0.0, 1.0).toFloat()
-                            } else 0f
-                            progress
-                        },
+                        progress = { animatedExpProgress },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(4.dp)
                             .clip(RoundedCornerShape(2.dp)),
-                        color = colors.textColor.copy(alpha = 0.9f),
-                        trackColor = colors.textColor.copy(alpha = 0.2f)
+                        color = colors.onPrimary,
+                        trackColor = colors.onPrimary.copy(alpha = 0.24f)
                     )
                 }
 

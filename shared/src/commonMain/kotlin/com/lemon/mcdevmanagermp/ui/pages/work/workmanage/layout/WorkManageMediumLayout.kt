@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.data.consts.enums.WorkItemActionEnum
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceData
 import com.lemon.mcdevmanagermp.ui.components.FinanceSkeletonCard
+import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBarHeight
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.WorkManageAction
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.WorkManageScope
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.WorkManageState
@@ -63,7 +64,7 @@ internal fun WorkManageMediumLayout(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = statusBarTop + 60.dp,
+                top = statusBarTop + CollapsingTopBarHeight + 4.dp,
                 bottom = navBarBottom + 20.dp
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

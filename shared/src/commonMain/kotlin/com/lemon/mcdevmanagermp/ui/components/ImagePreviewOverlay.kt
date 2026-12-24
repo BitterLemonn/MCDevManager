@@ -7,7 +7,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,7 +46,7 @@ fun ImagePreviewOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background.copy(alpha = 0.92f))
+            .background(colors.scrim.copy(alpha = 0.88f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -98,13 +100,19 @@ fun ImagePreviewOverlay(
             contentScale = ContentScale.Fit
         )
 
-        Text(
-            text = "点击任意处关闭",
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.onSurfaceVariant,
+        Surface(
+            shape = CircleShape,
+            color = colors.inverseSurface.copy(alpha = 0.85f),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 32.dp)
-        )
+        ) {
+            Text(
+                text = "点击任意处关闭",
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.inverseOnSurface,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+            )
+        }
     }
 }

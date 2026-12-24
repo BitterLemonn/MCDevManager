@@ -41,7 +41,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
@@ -80,6 +82,7 @@ import com.lemon.mcdevmanagermp.ui.pages.community.feedback.FeedbackAction
 import com.lemon.mcdevmanagermp.ui.pages.community.feedback.FeedbackState
 import com.lemon.mcdevmanagermp.ui.pages.community.feedback.FeedbackType
 import com.lemon.mcdevmanagermp.ui.pages.community.feedback.parseConflictContent
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 import com.lemon.mcdevmanagermp.utils.extension.toDateTimeString
 
@@ -373,23 +376,29 @@ internal fun CompactFeedbackCard(
         }
     }
 
+    val containerColor by animateColorAsState(
+        targetValue = if (isSelected) colors.primaryContainer.copy(alpha = 0.42f) else colors.surfaceContainerHigh,
+        animationSpec = AppMotion.standardColorSpec(),
+        label = "compactFeedbackBg",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (isSelected) colors.primary else colors.outlineVariant.copy(alpha = 0.4f),
+        animationSpec = AppMotion.standardColorSpec(),
+        label = "compactFeedbackBorder",
+    )
+
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.medium)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(),
                 onClick = onClick
             ),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) colors.primaryContainer.copy(alpha = 0.42f) else colors.surfaceContainerHigh
-        ),
-        border = BorderStroke(
-            if (isSelected) 1.5.dp else 1.dp,
-            if (isSelected) colors.primary else colors.outlineVariant.copy(alpha = 0.4f)
-        )
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
@@ -429,7 +438,7 @@ internal fun CompactFeedbackCard(
                 }
                 if (feedback.reply != null) {
                     Icon(
-                        imageVector = IconPack.Replied,
+                        imageVector = Icons.Filled.CheckCircle,
                         contentDescription = "已回复",
                         tint = colors.primary,
                         modifier = Modifier.size(13.dp)
@@ -620,7 +629,7 @@ internal fun FeedbackMasterBanner(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Icon(
-                    imageVector = IconPack.Feedback,
+                    imageVector = Icons.Filled.Feedback,
                     contentDescription = null,
                     tint = colors.onPrimaryContainer,
                     modifier = Modifier.size(17.dp)
@@ -814,7 +823,7 @@ internal fun FeedbackEmptyDetailWorkspace(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = IconPack.Feedback,
+                        imageVector = Icons.Filled.Feedback,
                         contentDescription = null,
                         tint = colors.onPrimaryContainer,
                         modifier = Modifier.size(28.dp)

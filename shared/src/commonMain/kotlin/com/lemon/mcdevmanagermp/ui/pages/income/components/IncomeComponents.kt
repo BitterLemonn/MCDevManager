@@ -41,7 +41,7 @@ import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
@@ -752,7 +752,7 @@ internal fun ExpandableIncomeRecordCard(
                         showDot = true
                     )
                     Icon(
-                        imageVector = Icons.Filled.ExpandMore,
+                        imageVector = Icons.Filled.KeyboardArrowDown,
                         contentDescription = if (expanded) "收起明细" else "展开明细",
                         tint = colors.onSurfaceVariant,
                         modifier = Modifier.size(20.dp).rotate(arrowRotation)
@@ -1333,9 +1333,9 @@ internal fun ApplyIncomeDetailDialog(
                 .padding(horizontal = 20.dp, vertical = 24.dp)
                 .widthIn(min = 300.dp, max = 500.dp)
                 .fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             color = colors.surfaceContainerHigh,
-            tonalElevation = 6.dp
+            shadowElevation = 6.dp
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(20.dp),
@@ -1363,13 +1363,12 @@ internal fun ApplyIncomeDetailDialog(
                     IconButton(
                         onClick = onDismiss,
                         enabled = !isSubmitting,
-                        modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Close,
                             contentDescription = "关闭",
                             tint = colors.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }

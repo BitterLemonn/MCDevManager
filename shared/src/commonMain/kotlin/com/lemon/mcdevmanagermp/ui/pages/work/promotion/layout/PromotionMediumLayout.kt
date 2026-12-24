@@ -1,5 +1,6 @@
 package com.lemon.mcdevmanagermp.ui.pages.work.promotion.layout
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.ui.pages.work.promotion.PromotionAction
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.pages.work.promotion.PromotionState
 import com.lemon.mcdevmanagermp.ui.pages.work.promotion.PromotionTab
 import com.lemon.mcdevmanagermp.ui.pages.work.promotion.layout.component.PromotionApplicationsSection
@@ -83,11 +85,16 @@ internal fun PromotionMediumLayout(
             )
         }
 
-        Box(
+        AnimatedContent(
+            targetState = state.selectedTab,
+            transitionSpec = {
+                AppMotion.sharedAxisX(forward = targetState == PromotionTab.HISTORY)
+            },
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            when (state.selectedTab) {
+            contentAlignment = Alignment.TopCenter,
+            label = "promo_medium_tab",
+        ) { targetTab ->
+            when (targetTab) {
                 PromotionTab.APPLY -> when {
                     state.isLoading && state.permit.isEmpty() ->
                         PromotionLoadingBox(Modifier.fillMaxSize())

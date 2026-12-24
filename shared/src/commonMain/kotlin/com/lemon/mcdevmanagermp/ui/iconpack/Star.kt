@@ -24,11 +24,11 @@ val IconPack.Star: ImageVector
             return _star!!
         }
         _star = Builder(
-            name = "Star", defaultWidth = 200.0.dp, defaultHeight = 200.0.dp,
+            name = "Star", defaultWidth = 24.dp, defaultHeight = 24.dp,
             viewportWidth = 1024.0f, viewportHeight = 1024.0f
         ).apply {
             path(
-                fill = SolidColor(Color(0xFFffffff)), stroke = null, strokeLineWidth = 0.0f,
+                fill = SolidColor(Color.Black), stroke = null, strokeLineWidth = 0.0f,
                 strokeLineCap = Butt, strokeLineJoin = Miter, strokeLineMiter = 4.0f,
                 pathFillType = NonZero
             ) {
@@ -59,8 +59,6 @@ val IconPack.Star: ImageVector
                 curveToRelative(-16.2f, -8.4f, -35.5f, -8.4f, -51.7f, 0.0f)
                 lineToRelative(-127.0f, 66.9f)
                 curveToRelative(-14.6f, 7.3f, -30.3f, 11.0f, -45.5f, 11.0f)
-                close()
-                moveTo(476.5f, 817.6f)
                 close()
             }
         }

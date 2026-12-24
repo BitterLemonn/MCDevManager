@@ -21,13 +21,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ShowChart
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -170,9 +177,8 @@ internal fun ModAnalysisExpandedLayout(
             }
 
             // 分隔线
-            HorizontalDivider(
+            VerticalDivider(
                 modifier = Modifier
-                    .width(1.dp)
                     .fillMaxHeight()
                     .padding(vertical = 8.dp),
                 color = colors.outlineVariant,
@@ -269,7 +275,7 @@ private fun ExpandedModTitleCard(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = IconPack.Star,
+                    imageVector = Icons.Filled.Star,
                     contentDescription = "评分",
                     modifier = Modifier.size(16.dp),
                     tint = colors.primary
@@ -291,25 +297,25 @@ private fun ExpandedMetricsGrid(metrics: SummaryMetrics) {
     val colors = LocalAppColors.current
     val items = listOf(
         MetricItemData(
-            IconPack.LineChart,
+            Icons.Filled.ShoppingBag,
             "新增购买",
             metrics.newPurchaseCount.toString(),
             "${(metrics.newPurchasePercent * 1000).toInt() / 10.0}"
         ),
         MetricItemData(
-            IconPack.LineChart,
+            Icons.Filled.Groups,
             "日活",
             metrics.dau.toString(),
             "${(metrics.dauPercent * 1000).toInt() / 10.0}"
         ),
         MetricItemData(
-            IconPack.LineChart,
+            Icons.Filled.Favorite,
             "新增粉丝",
             metrics.newFollowCount.toString(),
             "${(metrics.newFollowPercent * 1000).toInt() / 10.0}"
         ),
         MetricItemData(
-            IconPack.LineChart,
+            Icons.Filled.Schedule,
             "游玩(min)",
             "${(metrics.avgPlayTime * 10).toInt() / 10.0}",
             "${(metrics.avgPlayTimePercent * 1000).toInt() / 10.0}"
@@ -425,12 +431,12 @@ private fun ExpandedChartTypeRow(
                 .padding(2.dp)
         ) {
             ExpandedChartTypeButton(
-                icon = IconPack.LineChart,
+                icon = Icons.AutoMirrored.Filled.ShowChart,
                 isSelected = chartType == ChartType.LINE,
                 onClick = { if (chartType != ChartType.LINE) onToggle() }
             )
             ExpandedChartTypeButton(
-                icon = IconPack.BarChart,
+                icon = Icons.Filled.BarChart,
                 isSelected = chartType == ChartType.COLUMN,
                 onClick = { if (chartType != ChartType.COLUMN) onToggle() }
             )

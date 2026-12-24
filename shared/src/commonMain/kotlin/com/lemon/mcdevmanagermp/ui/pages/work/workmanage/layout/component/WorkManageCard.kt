@@ -21,12 +21,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Feedback
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Publish
 import androidx.compose.material.icons.filled.Unarchive
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -53,12 +59,6 @@ import com.lemon.mcdevmanagermp.data.consts.enums.WorkItemActionEnum
 import com.lemon.mcdevmanagermp.data.consts.enums.priceTypeLabel
 import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceData
 import com.lemon.mcdevmanagermp.ui.components.tabularNumbers
-import com.lemon.mcdevmanagermp.ui.iconpack.Calendar
-import com.lemon.mcdevmanagermp.ui.iconpack.Feedback
-import com.lemon.mcdevmanagermp.ui.iconpack.IconPack
-import com.lemon.mcdevmanagermp.ui.iconpack.Modified
-import com.lemon.mcdevmanagermp.ui.iconpack.Sale
-import com.lemon.mcdevmanagermp.ui.iconpack.Show
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.splitCardActions
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 
@@ -522,18 +522,19 @@ private fun CardSubtleActionButton(
 
 internal fun actionIcon(action: WorkItemActionEnum): ImageVector = when (action) {
     WorkItemActionEnum.SUBMIT_REVIEW,
-    WorkItemActionEnum.SUBMIT_SELF_TEST -> Icons.Default.Check
+    WorkItemActionEnum.SUBMIT_SELF_TEST -> Icons.Filled.Check
 
-    WorkItemActionEnum.UPDATE,
+    WorkItemActionEnum.UPDATE -> Icons.Filled.Edit
+
     WorkItemActionEnum.CANCEL_TEST,
-    WorkItemActionEnum.CANCEL_REVIEW -> Icons.Default.Refresh
+    WorkItemActionEnum.CANCEL_REVIEW -> Icons.AutoMirrored.Filled.Undo
 
-    WorkItemActionEnum.PUBLISH -> IconPack.Sale
-    WorkItemActionEnum.ADJUST_PRICE -> IconPack.Modified
-    WorkItemActionEnum.VIEW_FEEDBACK -> IconPack.Feedback
-    WorkItemActionEnum.APPOINT_ONLINE -> IconPack.Calendar
-    WorkItemActionEnum.DELETE -> Icons.Default.Delete
-    WorkItemActionEnum.VIEW_DETAIL -> IconPack.Show
+    WorkItemActionEnum.PUBLISH -> Icons.Filled.Publish
+    WorkItemActionEnum.ADJUST_PRICE -> Icons.Filled.LocalOffer
+    WorkItemActionEnum.VIEW_FEEDBACK -> Icons.Filled.Feedback
+    WorkItemActionEnum.APPOINT_ONLINE -> Icons.Filled.CalendarMonth
+    WorkItemActionEnum.DELETE -> Icons.Filled.Delete
+    WorkItemActionEnum.VIEW_DETAIL -> Icons.Filled.Visibility
 }
 
 internal fun priceText(price: Int, priceType: String): String {
