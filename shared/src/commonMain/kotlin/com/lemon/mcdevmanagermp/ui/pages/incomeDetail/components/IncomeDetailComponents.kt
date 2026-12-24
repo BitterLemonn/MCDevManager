@@ -32,7 +32,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.History
@@ -92,6 +95,9 @@ import com.lemon.mcdevmanagermp.ui.components.maskIncome
 import com.lemon.mcdevmanagermp.ui.components.resolveColors
 import com.lemon.mcdevmanagermp.ui.components.tabularNumbers
 import com.lemon.mcdevmanagermp.ui.pages.income.components.statusBadgeTone
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 import com.lemon.mcdevmanagermp.utils.ActualModuleIncomeItem
 import com.lemon.mcdevmanagermp.utils.ActualModuleIncomeSummary
@@ -141,9 +147,9 @@ internal fun IncomeDetailTopBar(
             }
             IconButton(onClick = onOpenMonthPicker) {
                 Icon(
-                    imageVector = Icons.Default.DateRange,
+                    imageVector = Icons.Filled.CalendarMonth,
                     contentDescription = "选择月份",
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
         }
@@ -353,9 +359,10 @@ internal fun ProfitHeroSummaryCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Image(
-                            painter = painterResource(Res.drawable.ic_money),
+                        Icon(
+                            imageVector = Icons.Filled.Payments,
                             contentDescription = null,
+                            tint = colors.onPrimaryContainer,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -788,9 +795,18 @@ private fun EcoFeeRateGauge(
 ) {
     val colors = LocalAppColors.current
     val maxScale = if (actualRate > 0.48) 1.0 else 0.5
-    val actualFraction = (actualRate / maxScale).toFloat().coerceIn(0f, 1f)
+    val targetFraction = (actualRate / maxScale).toFloat().coerceIn(0f, 1f)
+    val actualFraction by animateFloatAsState(
+        targetValue = targetFraction,
+        animationSpec = AppMotion.progressSpec(),
+        label = "ecoFeeGaugeFraction",
+    )
     val refFraction = (referenceRate / maxScale).toFloat().coerceIn(0f, 1f)
-    val barColor = if (actualRate <= referenceRate) colors.primary else colors.tertiary
+    val barColor by animateColorAsState(
+        targetValue = if (actualRate <= referenceRate) colors.primary else colors.tertiary,
+        animationSpec = AppMotion.standardColorSpec(),
+        label = "ecoFeeGaugeColor",
+    )
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Canvas(
@@ -867,7 +883,7 @@ private fun InlineToneBox(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Icon(
-            imageVector = if (isAlert) Icons.Filled.WarningAmber else Icons.Filled.Info,
+            imageVector = if (isAlert) Icons.Filled.Warning else Icons.Filled.Info,
             contentDescription = null,
             tint = pair.content,
             modifier = Modifier.size(16.dp)
@@ -1127,14 +1143,23 @@ private fun EcoFeeTrendChart(
             ) {
                 records.forEach { record ->
                     val rate = record.ecoFeeRate ?: 0.0
-                    val fraction = (rate / maxRate).toFloat().coerceIn(0.06f, 1f)
+                    val targetBarFraction = (rate / maxRate).toFloat().coerceIn(0.06f, 1f)
+                    val fraction by animateFloatAsState(
+                        targetValue = targetBarFraction,
+                        animationSpec = AppMotion.progressSpec(),
+                        label = "ecoHistoryBar_${record.dataMonth}",
+                    )
                     val isCurrent = record.dataMonth == selectedKey
                     val targetMonth = remember(record.dataMonth) { parseMonthKey(record.dataMonth) }
-                    val barColor = when {
-                        isCurrent -> colors.primary
-                        rate > ECO_FEE_RATE -> colors.tertiary.copy(alpha = 0.78f)
-                        else -> colors.secondary.copy(alpha = 0.62f)
-                    }
+                    val barColor by animateColorAsState(
+                        targetValue = when {
+                            isCurrent -> colors.primary
+                            rate > ECO_FEE_RATE -> colors.tertiary.copy(alpha = 0.78f)
+                            else -> colors.secondary.copy(alpha = 0.62f)
+                        },
+                        animationSpec = AppMotion.standardColorSpec(),
+                        label = "ecoHistoryColor_${record.dataMonth}",
+                    )
 
                     Box(
                         modifier = Modifier
@@ -1556,6 +1581,11 @@ internal fun ModuleIncomeCard(
                         color = colors.onSurfaceVariant
                     )
                 }
+                val animatedShare by animateFloatAsState(
+                    targetValue = flowShare.toFloat().coerceIn(0.02f, 1f),
+                    animationSpec = AppMotion.progressSpec(),
+                    label = "moduleFlowShare_${module.moduleName}",
+                )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1565,7 +1595,7 @@ internal fun ModuleIncomeCard(
                 ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(flowShare.toFloat().coerceAtLeast(0.02f))
+                            .fillMaxWidth(animatedShare)
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(3.dp))
                             .background(colors.primary)
@@ -1671,9 +1701,9 @@ internal fun ProfitMonthPickerDialog(
                 .padding(horizontal = 24.dp)
                 .widthIn(min = 280.dp, max = 380.dp)
                 .fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             color = colors.surfaceContainerHigh,
-            tonalElevation = 6.dp
+            shadowElevation = 6.dp
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(20.dp),

@@ -1,6 +1,12 @@
 package com.lemon.mcdevmanagermp.ui.pages.analyze.modAnalysis.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.rotate
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
@@ -19,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -63,19 +70,24 @@ internal fun ResourceSelector(
             colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh),
             shape = RoundedCornerShape(12.dp)
         ) {
+            val arrowRotation by animateFloatAsState(
+                targetValue = if (isExpanded) 180f else 0f,
+                animationSpec = AppMotion.standardFloatSpec(),
+                label = "modResSelectorArrow",
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
+                        indication = ripple(),
                         onClick = onToggle
                     )
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = IconPack.Mod,
+                    imageVector = Icons.Filled.Inventory2,
                     contentDescription = "模组",
                     modifier = Modifier.size(20.dp),
                     tint = colors.primary
@@ -85,28 +97,33 @@ internal fun ResourceSelector(
                     text = if (selectedIid.isEmpty()) "请选择要分析的模组" else selectedName,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
-                    color = if (selectedIid.isEmpty()) colors.onSurfaceVariant else colors.textColor,
+                    color = if (selectedIid.isEmpty()) colors.onSurfaceVariant else colors.onSurface,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Icon(
                     imageVector = Icons.Filled.KeyboardArrowDown,
-                    contentDescription = "展开",
-                    modifier = Modifier.size(16.dp),
+                    contentDescription = if (isExpanded) "收起" else "展开",
+                    modifier = Modifier.size(20.dp).rotate(arrowRotation),
                     tint = colors.onSurfaceVariant
                 )
             }
         }
 
         // 展开的资源列表
-        AnimatedVisibility(visible = isExpanded) {
+        AnimatedVisibility(
+            visible = isExpanded,
+            enter = AppMotion.expandVerticallyTransition(),
+            exit = AppMotion.shrinkVerticallyTransition(),
+        ) {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp),
                 colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh),
-                shape = RoundedCornerShape(12.dp)
+                border = BorderStroke(1.dp, colors.outlineVariant),
+                shape = MaterialTheme.shapes.medium
             ) {
                 LazyColumn(
                     modifier = Modifier.heightIn(max = 240.dp)

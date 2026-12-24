@@ -1,9 +1,6 @@
 package com.lemon.mcdevmanagermp.ui.pages.mailbox
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -34,6 +31,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -41,6 +39,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,8 +61,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.data.vo.netease.mailbox.MailListContentVO
+import com.lemon.mcdevmanagermp.platform.BackHandler
 import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBar
 import com.lemon.mcdevmanagermp.ui.components.LocalWindowWidthSizeClass
+import com.lemon.mcdevmanagermp.ui.components.tabularNumbers
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.components.RichHtmlWithTablesText
 import com.lemon.mcdevmanagermp.ui.components.collectUiEffect
 import com.lemon.mcdevmanagermp.ui.pages.mailbox.layout.CompactMailboxLayout
@@ -191,19 +194,19 @@ internal fun MailboxTopBar(
                 TextButton(
                     onClick = onMarkAllRead,
                     enabled = !isMarkingRead,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     if (isMarkingRead) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(14.dp),
                             strokeWidth = 2.dp,
-                            color = colors.textColor
+                            color = colors.onSurface
                         )
                     } else {
                         Text(
                             text = "全部已读",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.textColor
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.onSurface
                         )
                     }
                 }
@@ -212,19 +215,19 @@ internal fun MailboxTopBar(
                 TextButton(
                     onClick = onDeleteRead,
                     enabled = !isDeletingRead,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     if (isDeletingRead) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(14.dp),
                             strokeWidth = 2.dp,
-                            color = colors.textColor
+                            color = colors.onSurface
                         )
                     } else {
                         Text(
                             text = "删除已读",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.textColor
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.onSurface
                         )
                     }
                 }
@@ -233,7 +236,7 @@ internal fun MailboxTopBar(
                 Icon(
                     imageVector = Icons.Filled.Refresh,
                     contentDescription = "刷新",
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
         }
@@ -273,20 +276,36 @@ private fun MailTypeChip(
     onClick: () -> Unit
 ) {
     val colors = LocalAppColors.current
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (isSelected) colors.primary else colors.surfaceContainerHigh)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (isSelected) colors.onPrimary else colors.onSurfaceVariant
-        )
-    }
+    FilterChip(
+        selected = isSelected,
+        onClick = onClick,
+        shape = MaterialTheme.shapes.small,
+        label = {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        },
+        leadingIcon = if (isSelected) {
+            {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        } else null,
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = colors.secondaryContainer,
+            selectedLabelColor = colors.onSecondaryContainer,
+            selectedLeadingIconColor = colors.onSecondaryContainer,
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = isSelected,
+            borderColor = colors.outlineVariant,
+        ),
+    )
 }
 
 // ============================================================
@@ -301,7 +320,8 @@ internal fun MailList(
     isLoadingMore: Boolean,
     onOpen: (String) -> Unit,
     onLoadMore: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selectedMailId: String? = null,
 ) {
     val colors = LocalAppColors.current
     val listState = rememberLazyListState()
@@ -339,7 +359,11 @@ internal fun MailList(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         itemsIndexed(list) { _, mail ->
-            MailItemCard(mail = mail, onOpen = onOpen)
+            MailItemCard(
+                mail = mail,
+                isSelected = selectedMailId != null && mail.id == selectedMailId,
+                onOpen = onOpen,
+            )
         }
         // 加载中：底部小转圈；到底后完全静默（无任何 footer）
         if (isLoadingMore) {
@@ -360,19 +384,23 @@ internal fun MailList(
 }
 
 @Composable
-internal fun MailItemCard(mail: MailListContentVO, onOpen: (String) -> Unit) {
+internal fun MailItemCard(
+    mail: MailListContentVO,
+    onOpen: (String) -> Unit,
+    isSelected: Boolean = false,
+) {
     val colors = LocalAppColors.current
+    val containerColor = if (isSelected) colors.secondaryContainer else colors.surfaceContainerHigh
+    val titleColor = when {
+        isSelected -> colors.onSecondaryContainer
+        mail.haveRead -> colors.onSurfaceVariant
+        else -> colors.onSurface
+    }
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = { onOpen(mail.id) }
-            ),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh),
-        shape = RoundedCornerShape(12.dp),
-
+        onClick = { onOpen(mail.id) },
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        shape = MaterialTheme.shapes.medium,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
@@ -392,7 +420,7 @@ internal fun MailItemCard(mail: MailListContentVO, onOpen: (String) -> Unit) {
                     text = mail.title.ifBlank { "（无标题）" },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = if (mail.haveRead) FontWeight.Normal else FontWeight.SemiBold,
-                    color = if (mail.haveRead) colors.onSurfaceVariant else colors.textColor,
+                    color = titleColor,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -401,16 +429,16 @@ internal fun MailItemCard(mail: MailListContentVO, onOpen: (String) -> Unit) {
                     Text(
                         text = mailTypeLabel(mail.mailType),
                         style = MaterialTheme.typography.labelSmall,
-                        color = colors.primary,
+                        color = colors.onPrimaryContainer,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(colors.primary.copy(alpha = 0.1f))
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .background(colors.primaryContainer)
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = mail.time.toReadableTime(),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.tabularNumbers(),
                         color = colors.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -531,21 +559,22 @@ internal fun MailDetailCard(
             Button(
                 onClick = { onAction(MailboxAction.DeleteMail(meta.id)) },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(10.dp),
                 enabled = !state.isDeleting,
-                colors = ButtonDefaults.buttonColors(containerColor = colors.primary)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.error,
+                    contentColor = colors.onError,
+                )
             ) {
                 if (state.isDeleting) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(16.dp),
                         strokeWidth = 2.dp,
-                        color = colors.onPrimary
+                        color = colors.onError
                     )
                 } else {
                     Text(
                         text = "删除该消息",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colors.onPrimary
+                        style = MaterialTheme.typography.labelLarge,
                     )
                 }
             }
@@ -565,15 +594,19 @@ internal fun MailDetailOverlay(
     val colors = LocalAppColors.current
     val meta = state.currentMailMeta ?: return
 
+    BackHandler(enabled = state.showDetail) {
+        onAction(MailboxAction.CloseDetail)
+    }
+
     AnimatedVisibility(
         visible = state.showDetail,
-        enter = fadeIn(tween(200)),
-        exit = fadeOut(tween(200))
+        enter = AppMotion.dialogEnter(),
+        exit = AppMotion.dialogExit()
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(colors.background.copy(alpha = 0.6f))
+                .background(colors.scrim.copy(alpha = 0.45f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,

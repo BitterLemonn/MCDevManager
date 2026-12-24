@@ -1,6 +1,9 @@
 package com.lemon.mcdevmanagermp.ui.components
 
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -14,9 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.lemon.mcdevmanagermp.ui.iconpack.IconPack
-import com.lemon.mcdevmanagermp.ui.iconpack.NoShow
-import com.lemon.mcdevmanagermp.ui.iconpack.Show
 
 /** 隐藏具体收益时的统一星号占位文本 */
 const val MASKED_INCOME_TEXT = "****"
@@ -50,14 +50,14 @@ fun Int?.maskIncomeInt(isHidden: Boolean, fallback: String = "--"): String =
 
 /**
  * 统一的收益显示/隐藏切换按钮：
- * - 收益可见时展示 [IconPack.NoShow]（点击隐藏）
- * - 收益已隐藏时展示 [IconPack.Show]（点击显示）
+ * - 收益可见时展示 [Icons.Filled.VisibilityOff]（点击隐藏）
+ * - 收益已隐藏时展示 [Icons.Filled.Visibility]（点击显示）
  */
 @Composable
 fun IncomeVisibilityToggleButton(
     modifier: Modifier = Modifier,
     tint: Color = LocalContentColor.current,
-    iconSize: Dp = 20.dp
+    iconSize: Dp = 24.dp
 ) {
     val privacy = LocalIncomePrivacy.current
     IconButton(
@@ -65,7 +65,7 @@ fun IncomeVisibilityToggleButton(
         modifier = modifier
     ) {
         Icon(
-            imageVector = if (privacy.isHidden) IconPack.Show else IconPack.NoShow,
+            imageVector = if (privacy.isHidden) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
             contentDescription = if (privacy.isHidden) "显示具体收益" else "隐藏具体收益",
             tint = tint,
             modifier = Modifier.size(iconSize)

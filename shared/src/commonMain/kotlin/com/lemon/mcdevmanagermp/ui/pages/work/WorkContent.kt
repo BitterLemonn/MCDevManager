@@ -66,6 +66,14 @@ import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.DiscountActivity
 import com.lemon.mcdevmanagermp.ui.pages.work.promotion.PromotionPage
 import com.lemon.mcdevmanagermp.ui.pages.work.workdetail.WorkDetailPage
 import com.lemon.mcdevmanagermp.ui.pages.work.workmanage.WorkManagePage
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.LocalOffer
+import androidx.compose.material.icons.filled.ViewCarousel
+import androidx.compose.material3.ripple
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 
 private enum class WorkSubPage { List, Activity, Discount, Promotion, WorkManage, WorkDetail }
@@ -107,13 +115,17 @@ fun WorkContent() {
     AnimatedContent(
         targetState = currentSubPage,
         transitionSpec = {
-            if (targetState == WorkSubPage.List) {
-                (slideInHorizontally(tween(300)) { -it } + fadeIn(tween(300)))
-                    .togetherWith(slideOutHorizontally(tween(300)) { it } + fadeOut(tween(300)))
-            } else {
-                (slideInHorizontally(tween(300)) { it } + fadeIn(tween(300)))
-                    .togetherWith(slideOutHorizontally(tween(300)) { -it } + fadeOut(tween(300)))
+            val targetDepth = when (targetState) {
+                WorkSubPage.List -> 0
+                WorkSubPage.WorkDetail -> 2
+                else -> 1
             }
+            val initialDepth = when (initialState) {
+                WorkSubPage.List -> 0
+                WorkSubPage.WorkDetail -> 2
+                else -> 1
+            }
+            AppMotion.sharedAxisX(forward = targetDepth >= initialDepth)
         },
         label = "work_subpage"
     ) { targetPage ->
@@ -204,7 +216,7 @@ private fun WorkListPage(
 
         ) {
             WorkItem(
-                icon = IconPack.Mod,
+                icon = Icons.Filled.Inventory2,
                 title = "资源管理",
                 subtitle = "管理作品上架、审核与本地归档",
                 onClick = onNavigateToWorkManage
@@ -217,7 +229,7 @@ private fun WorkListPage(
             )
 
             WorkItem(
-                icon = IconPack.Sale,
+                icon = Icons.Filled.Event,
                 title = "作品活动",
                 subtitle = "查看和参与平台作品活动",
                 onClick = onNavigateToActivity,
@@ -231,7 +243,7 @@ private fun WorkListPage(
             )
 
             WorkItem(
-                icon = IconPack.Profit,
+                icon = Icons.Filled.LocalOffer,
                 title = "折扣特卖",
                 subtitle = "参与平台折扣特卖，提升作品销量",
                 onClick = onNavigateToDiscount,
@@ -246,7 +258,7 @@ private fun WorkListPage(
                 )
 
                 WorkItem(
-                    icon = IconPack.Star,
+                    icon = Icons.Filled.ViewCarousel,
                     title = "PE 轮播图申请",
                     subtitle = "申请首页 banner 推广位",
                     onClick = onNavigateToPromotion
@@ -276,7 +288,7 @@ private fun WorkItem(
             .hoverable(interactionSource)
             .clickable(
                 interactionSource = interactionSource,
-                indication = null,
+                indication = ripple(),
                 onClick = onClick
             )
             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -286,14 +298,14 @@ private fun WorkItem(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(colors.primary.copy(alpha = 0.12f)),
+                    .clip(MaterialTheme.shapes.small)
+                    .background(colors.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = colors.primary,
+                    tint = colors.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -304,7 +316,7 @@ private fun WorkItem(
                         .offset(x = 3.dp, y = (-3).dp)
                         .size(8.dp)
                         .clip(CircleShape)
-                        .background(colors.danger)
+                        .background(colors.error)
                 )
             }
         }
@@ -316,7 +328,7 @@ private fun WorkItem(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
-                color = colors.textColor
+                color = colors.onSurface
             )
             Text(
                 text = subtitle,
@@ -325,11 +337,11 @@ private fun WorkItem(
             )
         }
 
-        Text(
-            text = "›",
-            fontSize = 20.sp,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier.padding(start = 4.dp)
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = colors.onSurfaceVariant,
+            modifier = Modifier.size(24.dp)
         )
     }
 }

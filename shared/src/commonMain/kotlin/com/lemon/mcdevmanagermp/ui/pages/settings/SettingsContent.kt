@@ -40,11 +40,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Colorize
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Feedback
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -58,6 +66,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -87,6 +96,7 @@ import com.lemon.mcdevmanagermp.platform.BackHandler
 import com.lemon.mcdevmanagermp.platform.openUrl
 import com.lemon.mcdevmanagermp.platform.supportsDynamicColor
 import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBar
+import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBarHeight
 import com.lemon.mcdevmanagermp.ui.components.LocalWindowWidthSizeClass
 import com.lemon.mcdevmanagermp.ui.iconpack.Feedback
 import com.lemon.mcdevmanagermp.ui.iconpack.IconPack
@@ -103,6 +113,11 @@ import com.lemon.mcdevmanagermp.ui.pages.update.UpdateAction
 import com.lemon.mcdevmanagermp.ui.pages.update.UpdateDialog
 import com.lemon.mcdevmanagermp.ui.pages.update.UpdateEffect
 import com.lemon.mcdevmanagermp.ui.pages.update.UpdateViewModel
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.ui.graphics.luminance
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 import com.lemon.mcdevmanagermp.ui.theme.LocalThemeViewModel
 import com.lemon.mcdevmanagermp.ui.theme.PredefinedSeedColors
@@ -174,13 +189,7 @@ fun SettingsContent(
     AnimatedContent(
         targetState = currentSubPage,
         transitionSpec = {
-            if (targetState == SettingsSubPage.List) {
-                (slideInHorizontally(tween(300)) { -it } + fadeIn(tween(300)))
-                    .togetherWith(slideOutHorizontally(tween(300)) { it } + fadeOut(tween(300)))
-            } else {
-                (slideInHorizontally(tween(300)) { it } + fadeIn(tween(300)))
-                    .togetherWith(slideOutHorizontally(tween(300)) { -it } + fadeOut(tween(300)))
-            }
+            AppMotion.sharedAxisX(forward = targetState != SettingsSubPage.List)
         },
         label = "settings_subpage"
     ) { page ->
@@ -277,7 +286,7 @@ private fun SettingsListPage(
         SettingsGroupCard {
             if (showAccountManagement) {
                 SettingsItem(
-                    iconVector = IconPack.User,
+                    iconVector = Icons.Filled.Person,
                     title = "账号管理",
                     subtitle = "切换、添加或退出账号",
                     onClick = onNavigateToAccount
@@ -291,7 +300,7 @@ private fun SettingsListPage(
             }
 
             SettingsItem(
-                iconVector = IconPack.Setting,
+                iconVector = Icons.Filled.Palette,
                 title = "主题与色彩",
                 subtitle = when (themeMode) {
                     ThemeMode.LIGHT -> "浅色"
@@ -308,7 +317,7 @@ private fun SettingsListPage(
             )
 
             SettingsItem(
-                icon = Res.drawable.ic_download,
+                iconVector = Icons.Filled.SystemUpdate,
                 title = "检查更新",
                 subtitle = if (currentVersion.isNotEmpty()) "当前版本: $currentVersion" else "",
                 onClick = onCheckUpdate
@@ -321,7 +330,7 @@ private fun SettingsListPage(
             )
 
             SettingsItem(
-                iconVector = IconPack.Feedback,
+                iconVector = Icons.Filled.Feedback,
                 title = "反馈",
                 subtitle = "提交 Bug 或功能建议",
                 onClick = { openUrl("https://github.com/BitterLemonn/MCDevManager/issues") }
@@ -334,7 +343,7 @@ private fun SettingsListPage(
             )
 
             SettingsItem(
-                iconVector = IconPack.Star,
+                iconVector = Icons.Filled.Star,
                 title = "给个星星",
                 subtitle = "在 GitHub 上为项目点个 Star",
                 onClick = { openUrl("https://github.com/BitterLemonn/MCDevManager") }
@@ -347,7 +356,7 @@ private fun SettingsListPage(
             )
 
             SettingsItem(
-                iconVector = Icons.Default.Description,
+                iconVector = Icons.Filled.Description,
                 title = "日志查看",
                 subtitle = "查看运行日志",
                 onClick = onNavigateToLog
@@ -360,7 +369,7 @@ private fun SettingsListPage(
             )
 
             SettingsItem(
-                iconVector = IconPack.License,
+                iconVector = Icons.Filled.Info,
                 title = "关于",
                 subtitle = "版本信息与开源协议",
                 onClick = onNavigateToAbout
@@ -405,7 +414,7 @@ private fun SettingsItem(
             .hoverable(interactionSource)
             .clickable(
                 interactionSource = interactionSource,
-                indication = null,
+                indication = ripple(),
                 onClick = onClick
             )
             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -414,22 +423,22 @@ private fun SettingsItem(
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(colors.primary.copy(alpha = 0.12f)),
+                .clip(MaterialTheme.shapes.small)
+                .background(colors.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
             when {
                 iconVector != null -> Icon(
                     imageVector = iconVector,
                     contentDescription = title,
-                    tint = colors.primary,
+                    tint = colors.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
                 )
 
                 icon != null -> Icon(
                     painter = painterResource(icon),
                     contentDescription = title,
-                    tint = colors.primary,
+                    tint = colors.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -442,7 +451,7 @@ private fun SettingsItem(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
-                color = colors.textColor
+                color = colors.onSurface
             )
             Text(
                 text = subtitle,
@@ -452,11 +461,11 @@ private fun SettingsItem(
         }
 
         if (showArrow) {
-            Text(
-                text = "›",
-                fontSize = 20.sp,
-                color = colors.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp)
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(24.dp)
             )
         }
     }
@@ -490,7 +499,7 @@ private fun ThemeSettingsPage(
                 .verticalScroll(scrollState)
         ) {
             Spacer(Modifier.height(statusBarTop))
-            Spacer(Modifier.height(56.dp))
+            Spacer(Modifier.height(CollapsingTopBarHeight + 4.dp))
 
             Box(
                 modifier = Modifier
@@ -548,7 +557,8 @@ internal fun ThemeModeSection(
     selectedMode: ThemeMode,
     onModeSelected: (ThemeMode) -> Unit
 ) {
-    val colors = LocalAppColors.current
+    val themeViewModel = LocalThemeViewModel.current
+    val actualSeedColor by themeViewModel.seedColor.collectAsState()
 
     SettingsSectionCard(title = "主题模式") {
         Row(
@@ -560,7 +570,7 @@ internal fun ThemeModeSection(
                 modifier = Modifier.weight(1f),
                 isSelected = selectedMode == ThemeMode.LIGHT,
                 isDark = false,
-                seedColor = colors.scheme.primary,
+                seedColor = actualSeedColor,
                 onClick = { onModeSelected(ThemeMode.LIGHT) }
             )
             ThemeModeCard(
@@ -568,7 +578,7 @@ internal fun ThemeModeSection(
                 modifier = Modifier.weight(1f),
                 isSelected = selectedMode == ThemeMode.DARK,
                 isDark = true,
-                seedColor = colors.scheme.primary,
+                seedColor = actualSeedColor,
                 onClick = { onModeSelected(ThemeMode.DARK) }
             )
             ThemeModeCard(
@@ -576,7 +586,7 @@ internal fun ThemeModeSection(
                 modifier = Modifier.weight(1f),
                 isSelected = selectedMode == ThemeMode.SYSTEM,
                 isAuto = true,
-                seedColor = colors.scheme.primary,
+                seedColor = actualSeedColor,
                 onClick = { onModeSelected(ThemeMode.SYSTEM) }
             )
         }
@@ -594,7 +604,16 @@ private fun ThemeModeCard(
     onClick: () -> Unit = {}
 ) {
     val colors = LocalAppColors.current
-    val borderColor = if (isSelected) colors.primary else colors.outlineVariant
+    val borderColor by animateColorAsState(
+        targetValue = if (isSelected) colors.primary else colors.outlineVariant,
+        animationSpec = AppMotion.standardColorSpec(),
+        label = "themeModeBorderColor",
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = if (isSelected) 2.5.dp else 1.dp,
+        animationSpec = AppMotion.spatialSpring(),
+        label = "themeModeBorderWidth",
+    )
 
     Column(
         modifier = modifier,
@@ -607,11 +626,11 @@ private fun ThemeModeCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(80.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(MaterialTheme.shapes.medium)
                 .border(
-                    width = if (isSelected) 2.5.dp else 1.dp,
+                    width = borderWidth,
                     color = borderColor,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = MaterialTheme.shapes.medium
                 )
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
@@ -755,12 +774,26 @@ internal fun SeedColorSection(
 
         Spacer(Modifier.height(12.dp))
 
+        var showCustomDialog by remember { mutableStateOf(false) }
+
         ColorPaletteGrid(
             colorOptions = PredefinedSeedColors,
             selectedColor = selectedColor,
             onColorSelected = onColorSelected,
+            onOpenCustomPicker = { showCustomDialog = true },
             enabled = !useDynamicColor
         )
+
+        if (showCustomDialog) {
+            CustomSeedColorDialog(
+                initialColor = selectedColor,
+                onConfirm = { picked ->
+                    onColorSelected(picked)
+                    showCustomDialog = false
+                },
+                onDismiss = { showCustomDialog = false },
+            )
+        }
     }
 }
 
@@ -769,25 +802,41 @@ private fun ColorPaletteGrid(
     colorOptions: List<com.lemon.mcdevmanagermp.ui.theme.SeedColorOption>,
     selectedColor: Color,
     onColorSelected: (Color) -> Unit,
+    onOpenCustomPicker: () -> Unit,
     enabled: Boolean = true
 ) {
-    val columns = 6
+    val isCustomSelected = remember(colorOptions, selectedColor) {
+        colorOptions.none { it.color == selectedColor }
+    }
+    val columns = 4
+    // 7 个高区分度预设色 + 1 个自定义色入口（null 占位），构成 4×2 规整网格
+    val items: List<com.lemon.mcdevmanagermp.ui.theme.SeedColorOption?> = colorOptions + null
 
-    colorOptions.chunked(columns).forEach { row ->
+    items.chunked(columns).forEach { row ->
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             row.forEach { option ->
-                ColorSwatch(
-                    color = option.color,
-                    isSelected = option.color == selectedColor,
-                    enabled = enabled,
-                    onClick = { onColorSelected(option.color) }
-                )
+                if (option != null) {
+                    ColorSwatch(
+                        label = option.name,
+                        color = option.color,
+                        isSelected = option.color == selectedColor,
+                        enabled = enabled,
+                        onClick = { onColorSelected(option.color) }
+                    )
+                } else {
+                    CustomColorSwatch(
+                        customColor = selectedColor,
+                        isSelected = isCustomSelected,
+                        enabled = enabled,
+                        onClick = onOpenCustomPicker
+                    )
+                }
             }
             repeat(columns - row.size) {
-                Spacer(modifier = Modifier.size(40.dp))
+                Spacer(modifier = Modifier.width(64.dp))
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -795,62 +844,199 @@ private fun ColorPaletteGrid(
 }
 
 @Composable
+private fun CustomColorSwatch(
+    customColor: Color,
+    isSelected: Boolean,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val appColors = LocalAppColors.current
+    val isDark = appColors.surface.luminance() < 0.5f
+    val derivedColors = remember(customColor, isDark) {
+        if (isDark) seedDarkColorScheme(customColor) else seedLightColorScheme(customColor)
+    }
+    val borderColor by animateColorAsState(
+        targetValue = if (isSelected) appColors.primary else appColors.outlineVariant,
+        animationSpec = AppMotion.standardColorSpec(),
+        label = "customSwatchBorder",
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = if (isSelected) 3.dp else 1.dp,
+        animationSpec = AppMotion.spatialSpring(),
+        label = "customSwatchBorderWidth",
+    )
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.width(64.dp),
+    ) {
+        Box(
+            modifier = Modifier.size(48.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(if (isSelected) Color.Transparent else appColors.surfaceContainerHighest)
+                    .border(borderWidth, borderColor, CircleShape)
+                    .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (isSelected) {
+                    Canvas(modifier = Modifier.size(40.dp)) {
+                        val alpha = if (enabled) 1f else 0.4f
+                        drawArc(
+                            color = derivedColors.primary,
+                            startAngle = 90f,
+                            sweepAngle = 180f,
+                            useCenter = true,
+                            alpha = alpha,
+                        )
+                        drawArc(
+                            color = derivedColors.primaryContainer,
+                            startAngle = 270f,
+                            sweepAngle = 90f,
+                            useCenter = true,
+                            alpha = alpha,
+                        )
+                        drawArc(
+                            color = derivedColors.secondary,
+                            startAngle = 0f,
+                            sweepAngle = 90f,
+                            useCenter = true,
+                            alpha = alpha,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(derivedColors.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Colorize,
+                            contentDescription = "自定义主题色",
+                            tint = derivedColors.onPrimary,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
+                } else {
+                    Icon(
+                        imageVector = Icons.Filled.Colorize,
+                        contentDescription = "自定义主题色",
+                        tint = if (enabled) appColors.onSurfaceVariant else appColors.onSurfaceVariant.copy(alpha = 0.4f),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
+        Text(
+            text = "自定义",
+            style = MaterialTheme.typography.labelSmall,
+            color = if (isSelected) appColors.primary else appColors.onSurfaceVariant,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+        )
+    }
+}
+
+@Composable
 private fun ColorSwatch(
+    label: String,
     color: Color,
     isSelected: Boolean,
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     val appColors = LocalAppColors.current
-    val derivedColors = remember(color) { seedLightColorScheme(color) }
+    val isDark = appColors.surface.luminance() < 0.5f
+    val derivedColors = remember(color, isDark) {
+        if (isDark) seedDarkColorScheme(color) else seedLightColorScheme(color)
+    }
 
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .then(
-                if (isSelected) {
-                    Modifier.border(3.dp, appColors.primary, CircleShape)
-                } else {
-                    Modifier.border(1.dp, appColors.outlineVariant, CircleShape)
-                }
-            )
-            .then(
-                if (enabled) Modifier.clickable(onClick = onClick) else Modifier
-            ),
-        contentAlignment = Alignment.Center
+    val swatchBorderColor by animateColorAsState(
+        targetValue = if (isSelected) appColors.primary else appColors.outlineVariant,
+        animationSpec = AppMotion.standardColorSpec(),
+        label = "swatchBorderColor",
+    )
+    val swatchBorderWidth by animateDpAsState(
+        targetValue = if (isSelected) 3.dp else 1.dp,
+        animationSpec = AppMotion.spatialSpring(),
+        label = "swatchBorderWidth",
+    )
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.width(64.dp),
     ) {
-        Canvas(modifier = Modifier.size(40.dp)) {
-            val alpha = if (enabled) 1f else 0.4f
-            drawArc(
-                color = derivedColors.primary,
-                startAngle = 90f,
-                sweepAngle = 180f,
-                useCenter = true,
-                alpha = alpha
-            )
-            drawArc(
-                color = derivedColors.primaryContainer,
-                startAngle = 270f,
-                sweepAngle = 90f,
-                useCenter = true,
-                alpha = alpha
-            )
-            drawArc(
-                color = derivedColors.secondary,
-                startAngle = 0f,
-                sweepAngle = 90f,
-                useCenter = true,
-                alpha = alpha
-            )
+        Box(
+            modifier = Modifier
+                .size(48.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .border(swatchBorderWidth, swatchBorderColor, CircleShape)
+                    .then(
+                        if (enabled) Modifier.clickable(onClick = onClick) else Modifier
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.size(40.dp)) {
+                    val alpha = if (enabled) 1f else 0.4f
+                    drawArc(
+                        color = derivedColors.primary,
+                        startAngle = 90f,
+                        sweepAngle = 180f,
+                        useCenter = true,
+                        alpha = alpha
+                    )
+                    drawArc(
+                        color = derivedColors.primaryContainer,
+                        startAngle = 270f,
+                        sweepAngle = 90f,
+                        useCenter = true,
+                        alpha = alpha
+                    )
+                    drawArc(
+                        color = derivedColors.secondary,
+                        startAngle = 0f,
+                        sweepAngle = 90f,
+                        useCenter = true,
+                        alpha = alpha
+                    )
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = isSelected,
+                    enter = AppMotion.badgeEnter(),
+                    exit = AppMotion.badgeExit(),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(derivedColors.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = "已选中",
+                            tint = derivedColors.onPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
         }
-        if (isSelected) {
-            Image(
-                imageVector = Icons.Filled.Check,
-                contentDescription = "Selected",
-                modifier = Modifier.size(20.dp)
-            )
-        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (isSelected) appColors.primary else appColors.onSurfaceVariant,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+        )
     }
 }
 
@@ -970,7 +1156,7 @@ private fun LogViewerPage(
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             Spacer(Modifier.height(statusBarTop))
-            Spacer(Modifier.height(56.dp))
+            Spacer(Modifier.height(CollapsingTopBarHeight + 4.dp))
 
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -1058,9 +1244,9 @@ private fun LogViewerPage(
                     }
                 }) {
                     Icon(
-                        imageVector = Icons.Default.Refresh,
+                        imageVector = Icons.Filled.Refresh,
                         contentDescription = "刷新",
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
                 IconButton(
@@ -1074,16 +1260,16 @@ private fun LogViewerPage(
                     enabled = selectedFile != null && rawLines.isNotEmpty()
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Share,
+                        imageVector = Icons.Filled.Share,
                         contentDescription = "导出",
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
                 IconButton(onClick = { confirmClear = true }) {
                     Icon(
-                        imageVector = Icons.Default.Delete,
+                        imageVector = Icons.Filled.Delete,
                         contentDescription = "清除日志",
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             },

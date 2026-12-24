@@ -26,7 +26,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.ArrowDropUp
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -59,12 +62,8 @@ import com.lemon.mcdevmanagermp.data.consts.enums.RankCategoryTypeEnum
 import com.lemon.mcdevmanagermp.data.consts.enums.RankSubCategoryTypeEnum
 import com.lemon.mcdevmanagermp.data.page.RankCategoryContent
 import com.lemon.mcdevmanagermp.data.page.RankCategoryData
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
-import mcdevmanagermpr.shared.generated.resources.Res
-import mcdevmanagermpr.shared.generated.resources.ic_arrow_down
-import mcdevmanagermpr.shared.generated.resources.ic_arrow_normal
-import mcdevmanagermpr.shared.generated.resources.ic_arrow_up
-import org.jetbrains.compose.resources.painterResource
 import kotlin.math.abs
 
 @Composable
@@ -136,7 +135,7 @@ fun MultiLevelRankingCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh)
     ) {
         Column {
@@ -199,7 +198,7 @@ fun MultiLevelRankingCard(
                             IconButton(onClick = { triggerFetch() }) {
                                 Icon(
                                     imageVector = Icons.Filled.Refresh,
-                                    contentDescription = "Refresh",
+                                    contentDescription = "刷新榜单",
                                     modifier = Modifier.size(24.dp),
                                     tint = colors.primary
                                 )
@@ -215,12 +214,7 @@ fun MultiLevelRankingCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .animateContentSize(
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioLowBouncy,
-                            stiffness = Spring.StiffnessMediumLow
-                        )
-                    )
+                    .animateContentSize(animationSpec = AppMotion.spatialSpring())
                     .heightIn(min = 100.dp, max = 400.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -236,7 +230,7 @@ fun MultiLevelRankingCard(
                     displayList.forEach { item ->
                         RankingListItem(item)
                         if (item != displayList.last()) {
-                            HorizontalDivider(color = colors.divider, thickness = 1.dp)
+                            HorizontalDivider(color = colors.outlineVariant, thickness = 1.dp)
                         }
                     }
                 }
@@ -263,12 +257,12 @@ private fun RankingListItem(item: com.lemon.mcdevmanagermp.data.page.RankListIte
     ) {
         Text(
             text = "${item.rank}",
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleLarge.tabularNumbers(),
             color = when (item.rank) {
-                1 -> MaterialTheme.colorScheme.primary
-                2 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-                3 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                1 -> colors.primary
+                2 -> colors.secondary
+                3 -> colors.tertiary
+                else -> colors.onSurfaceVariant
             },
             fontWeight = FontWeight.Bold,
             modifier = Modifier.width(32.dp)
@@ -285,7 +279,7 @@ private fun RankingListItem(item: com.lemon.mcdevmanagermp.data.page.RankListIte
                 contentDescription = null,
                 modifier = Modifier
                     .size(32.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(MaterialTheme.shapes.small)
             )
             Spacer(modifier = Modifier.width(8.dp))
         }
@@ -294,7 +288,7 @@ private fun RankingListItem(item: com.lemon.mcdevmanagermp.data.page.RankListIte
             text = item.title,
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Medium,
-            color = colors.textColor,
+            color = colors.onSurface,
             modifier = Modifier.weight(1f)
         )
 
@@ -302,27 +296,27 @@ private fun RankingListItem(item: com.lemon.mcdevmanagermp.data.page.RankListIte
             if (item.rankChange != 0) {
                 Text(
                     text = "${abs(item.rankChange)}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (item.rankChange > 0) colors.primary else colors.secondary,
+                    style = MaterialTheme.typography.labelLarge.tabularNumbers(),
+                    color = if (item.rankChange > 0) colors.success else colors.error,
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(2.dp))
             }
             Icon(
-                painter = painterResource(
-                    if (item.rankChange > 0) Res.drawable.ic_arrow_up
-                    else if (item.rankChange == 0) Res.drawable.ic_arrow_normal
-                    else Res.drawable.ic_arrow_down
-                ),
+                imageVector = when {
+                    item.rankChange > 0 -> Icons.Filled.ArrowDropUp
+                    item.rankChange < 0 -> Icons.Filled.ArrowDropDown
+                    else -> Icons.Filled.Remove
+                },
                 contentDescription = null,
-                tint = null,
+                tint = when {
+                    item.rankChange > 0 -> colors.success
+                    item.rankChange < 0 -> colors.error
+                    else -> colors.onSurfaceVariant
+                },
                 modifier = Modifier.size(20.dp)
             )
         } else {
-            Text(
-                text = "NEW",
-                style = MaterialTheme.typography.titleMedium.copy(fontStyle = FontStyle.Italic),
-                color = colors.primary,
-            )
+            FinanceStatusBadge(text = "NEW", tone = FinanceBadgeTone.PRIMARY)
         }
     }
 }

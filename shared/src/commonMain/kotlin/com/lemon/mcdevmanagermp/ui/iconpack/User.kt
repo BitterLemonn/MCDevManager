@@ -24,11 +24,11 @@ val IconPack.User: ImageVector
             return _user!!
         }
         _user = Builder(
-            name = "User", defaultWidth = 200.0.dp, defaultHeight = 200.0.dp,
+            name = "User", defaultWidth = 24.dp, defaultHeight = 24.dp,
             viewportWidth = 1024.0f, viewportHeight = 1024.0f
         ).apply {
             path(
-                fill = SolidColor(Color(0xFFffffff)), stroke = null, strokeLineWidth = 0.0f,
+                fill = SolidColor(Color.Black), stroke = null, strokeLineWidth = 0.0f,
                 strokeLineCap = Butt, strokeLineJoin = Miter, strokeLineMiter = 4.0f,
                 pathFillType = NonZero
             ) {
@@ -37,14 +37,6 @@ val IconPack.User: ImageVector
                 curveToRelative(0.0f, 123.8f, -102.0f, 224.2f, -227.9f, 224.2f)
                 curveToRelative(-125.9f, 0.0f, -227.9f, -100.4f, -227.9f, -224.2f)
                 curveTo(274.6f, 163.5f, 376.6f, 63.1f, 502.5f, 63.1f)
-                lineTo(502.5f, 63.1f)
-                close()
-                moveTo(502.5f, 63.1f)
-                curveToRelative(125.9f, 0.0f, 227.9f, 100.4f, 227.9f, 224.2f)
-                curveToRelative(0.0f, 123.8f, -102.0f, 224.2f, -227.9f, 224.2f)
-                curveToRelative(-125.9f, 0.0f, -227.9f, -100.4f, -227.9f, -224.2f)
-                curveTo(274.6f, 163.5f, 376.6f, 63.1f, 502.5f, 63.1f)
-                lineTo(502.5f, 63.1f)
                 close()
                 moveTo(417.0f, 586.3f)
                 lineToRelative(190.0f, 0.0f)

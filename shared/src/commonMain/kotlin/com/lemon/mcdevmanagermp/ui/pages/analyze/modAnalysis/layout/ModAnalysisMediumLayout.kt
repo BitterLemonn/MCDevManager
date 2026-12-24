@@ -20,7 +20,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ShowChart
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -222,7 +225,7 @@ private fun MediumModTitleCard(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = IconPack.Star,
+                    imageVector = Icons.Filled.Star,
                     contentDescription = "评分",
                     modifier = Modifier.size(16.dp),
                     tint = colors.primary
@@ -392,12 +395,12 @@ private fun MediumChartTypeRow(
                 .padding(2.dp)
         ) {
             MediumChartTypeButton(
-                icon = IconPack.LineChart,
+                icon = Icons.AutoMirrored.Filled.ShowChart,
                 isSelected = chartType == ChartType.LINE,
                 onClick = { if (chartType != ChartType.LINE) onToggle() }
             )
             MediumChartTypeButton(
-                icon = IconPack.BarChart,
+                icon = Icons.Filled.BarChart,
                 isSelected = chartType == ChartType.COLUMN,
                 onClick = { if (chartType != ChartType.COLUMN) onToggle() }
             )

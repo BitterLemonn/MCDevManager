@@ -53,28 +53,27 @@ internal fun MonthTrendChart(
 
     val appColors = LocalAppColors.current
 
-    key(selectedMetric) {
-        val modelProducer = remember { CartesianChartModelProducer() }
-        val labelsKey = remember { ExtraStore.Key<List<String>>() }
+    val modelProducer = remember { CartesianChartModelProducer() }
+    val labelsKey = remember { ExtraStore.Key<List<String>>() }
 
-        LaunchedEffect(values) {
-            modelProducer.runTransaction {
-                lineModel { series(values) }
-                extras { it[labelsKey] = labels }
-            }
+    LaunchedEffect(values, labels) {
+        modelProducer.runTransaction {
+            lineModel { series(values) }
+            extras { it[labelsKey] = labels }
         }
+    }
 
-        val bottomFormatter = CartesianValueFormatter { context, x, _ ->
-            val lbls = context.model.extraStore[labelsKey]
-            val index = x.toInt()
-            if (index >= 0 && index < lbls.size) lbls[index] else ""
-        }
+    val bottomFormatter = CartesianValueFormatter { context, x, _ ->
+        val lbls = context.model.extraStore[labelsKey]
+        val index = x.toInt()
+        if (index >= 0 && index < lbls.size) lbls[index] else ""
+    }
 
-        val startFormatter = CartesianValueFormatter { _, value, _ ->
-            formatChartValue(value)
-        }
+    val startFormatter = CartesianValueFormatter { _, value, _ ->
+        formatChartValue(value)
+    }
 
-        val vicoTheme = vicoTheme
+    val vicoTheme = vicoTheme
         ProvideVicoTheme(
             vicoTheme.copy(
                 lineCartesianLayerColors = listOf(appColors.primary),
@@ -101,7 +100,6 @@ internal fun MonthTrendChart(
                     .padding(horizontal = 8.dp),
             )
         }
-    }
 }
 
 private fun getMetricValue(data: ResMonthAnalyzeData, metricType: Int): Number {

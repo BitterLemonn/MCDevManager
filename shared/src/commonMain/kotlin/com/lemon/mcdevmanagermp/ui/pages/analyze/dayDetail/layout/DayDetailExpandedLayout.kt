@@ -74,14 +74,13 @@ internal fun DayDetailExpandedLayout(
             collapseFraction = collapseFraction,
             onBack = onBack,
             actions = {
-                IncomeVisibilityToggleButton(tint = colors.textColor)
+                IncomeVisibilityToggleButton()
                 if (state.selectedIIDs.isNotEmpty()) {
                     IconButton(onClick = { onAction(DayDetailAction.RefreshData) }) {
                         Icon(
                             imageVector = Icons.Filled.Refresh,
                             contentDescription = "刷新",
-                            modifier = Modifier.size(20.dp),
-                            tint = colors.textColor
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 }

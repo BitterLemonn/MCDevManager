@@ -1,7 +1,11 @@
 package com.lemon.mcdevmanagermp.ui.pages.splash
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.ui.graphics.graphicsLayer
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +67,18 @@ fun SplashPage(
 
     AppScaffold { _ ->
         val colors = LocalAppColors.current
+        var contentVisible by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { contentVisible = true }
+        val entryAlpha by animateFloatAsState(
+            targetValue = if (contentVisible) 1f else 0f,
+            animationSpec = AppMotion.progressSpec(),
+            label = "splashAlpha",
+        )
+        val entryScale by animateFloatAsState(
+            targetValue = if (contentVisible) 1f else 0.92f,
+            animationSpec = AppMotion.spatialSpring(),
+            label = "splashScale",
+        )
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -70,22 +86,33 @@ fun SplashPage(
             contentAlignment = Alignment.Center
         ) {
             Column(
+                modifier = Modifier.graphicsLayer {
+                    alpha = entryAlpha
+                    scaleX = entryScale
+                    scaleY = entryScale
+                },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Image(
                     painter = painterResource(Res.drawable.ic_icon),
                     contentDescription = "icon",
-                    modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp))
+                    modifier = Modifier.size(64.dp).clip(MaterialTheme.shapes.large)
                 )
                 Text(
                     text = "开发者内容管理器",
                     style = MaterialTheme.typography.headlineMedium,
                     color = colors.onPrimaryContainer
                 )
-                AnimatedVisibility(visible = state.isLoading, enter = fadeIn()) {
+                AnimatedVisibility(
+                    visible = state.isLoading,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                ) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(32.dp),
+                        color = colors.onPrimaryContainer,
+                        trackColor = colors.onPrimaryContainer.copy(alpha = 0.2f),
                         strokeWidth = 2.dp
                     )
                 }

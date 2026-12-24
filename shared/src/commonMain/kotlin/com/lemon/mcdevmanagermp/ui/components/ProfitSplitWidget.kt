@@ -1,11 +1,7 @@
 package com.lemon.mcdevmanagermp.ui.components
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -16,24 +12,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.lemon.mcdevmanagermp.data.vo.netease.user.OverviewVO
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 import mcdevmanagermpr.shared.generated.resources.Res
 import mcdevmanagermpr.shared.generated.resources.ic_diamond
-import mcdevmanagermpr.shared.generated.resources.ic_download
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -63,7 +59,7 @@ fun ProfitSplitWidget(
                 modifier = Modifier.weight(1f)
             )
             ProfitSingleWidget(
-                icon = Res.drawable.ic_download,
+                iconVector = Icons.Filled.Download,
                 mainText = "本月下载",
                 mainValue = data?.thisMonthDownload?.toString() ?: "--",
                 subText = "上月下载",
@@ -85,7 +81,7 @@ fun ProfitSplitWidget(
                 modifier = Modifier.weight(1f)
             )
             ProfitSingleWidget(
-                icon = Res.drawable.ic_download,
+                iconVector = Icons.Filled.Download,
                 mainText = "昨日下载",
                 mainValue = data?.yesterdayDownload?.toString() ?: "--",
                 subText = "14日均下载",
@@ -100,7 +96,8 @@ fun ProfitSplitWidget(
 
 @Composable
 private fun ProfitSingleWidget(
-    icon: DrawableResource,
+    icon: DrawableResource? = null,
+    iconVector: ImageVector? = null,
     mainText: String,
     mainValue: String,
     subText: String,
@@ -112,70 +109,81 @@ private fun ProfitSingleWidget(
     val colors = LocalAppColors.current
 
     Card(
+        onClick = onClick,
+        enabled = !isLoading,
         modifier = modifier
             .height(130.dp)
-            .padding(4.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(
-                enabled = !isLoading,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(),
-                onClick = onClick
-            ),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surface),
-
-        ) {
+            .padding(4.dp),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh),
+    ) {
         if (!isLoading) {
             Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
             ) {
                 Text(
                     text = mainText,
-                    fontSize = 14.sp,
+                    style = MaterialTheme.typography.labelLarge,
                     color = colors.onSurfaceVariant,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Image(
-                        painter = painterResource(icon),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    if (iconVector != null) {
+                        Icon(
+                            imageVector = iconVector,
+                            contentDescription = null,
+                            tint = colors.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    } else if (icon != null) {
+                        Image(
+                            painter = painterResource(icon),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = mainValue,
-                        fontSize = 24.sp,
+                        style = MaterialTheme.typography.headlineSmall.tabularNumbers(),
                         color = colors.onSurface,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.sp
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Spacer(Modifier.weight(1f))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = subText,
-                        fontSize = 13.sp,
-                        color = colors.onSurfaceVariant
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = subValue,
-                        fontSize = 13.sp,
-                        color = colors.onSurfaceVariant
+                        style = MaterialTheme.typography.bodySmall.tabularNumbers(),
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
         } else {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(colors.outlineVariant.copy(alpha = 0.3f)),
-                contentAlignment = Alignment.Center
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("...", color = colors.onSurfaceVariant)
+                FinanceShimmerBlock(modifier = Modifier.width(64.dp).height(14.dp))
+                FinanceShimmerBlock(modifier = Modifier.width(96.dp).height(26.dp))
+                FinanceShimmerBlock(modifier = Modifier.width(84.dp).height(12.dp))
             }
         }
     }

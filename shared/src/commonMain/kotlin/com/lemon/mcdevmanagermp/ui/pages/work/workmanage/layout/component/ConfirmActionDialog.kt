@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -14,6 +15,7 @@ import com.lemon.mcdevmanagermp.data.vo.netease.resource.ResourceData
 import com.lemon.mcdevmanagermp.data.vo.netease.work.SubmissionQuotaItemVO
 import com.lemon.mcdevmanagermp.ui.pages.work.FirstReviewQuotaNoticeCard
 import com.lemon.mcdevmanagermp.ui.pages.work.findQuotaForPePriType
+import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 
 /**
  * 确认上架操作弹窗。确认后由 ViewModel 的 PerformAction 执行真实联网。
@@ -27,6 +29,8 @@ internal fun ConfirmActionDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = LocalAppColors.current
+    val isDestructive = action == WorkItemActionEnum.DELETE
     val isFirstReview = action == WorkItemActionEnum.SUBMIT_REVIEW && item.isFirstTimeReviewCandidate()
     val matchedQuota = if (isFirstReview) submissionQuotas.findQuotaForPePriType(item.priType) else null
     val confirmLabel = if (isFirstReview && matchedQuota?.isExhausted == true) "继续提审" else "确认"
@@ -55,7 +59,17 @@ internal fun ConfirmActionDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onConfirm) { Text(confirmLabel) }
+            Button(
+                onClick = onConfirm,
+                colors = if (isDestructive) {
+                    ButtonDefaults.buttonColors(
+                        containerColor = colors.error,
+                        contentColor = colors.onError,
+                    )
+                } else {
+                    ButtonDefaults.buttonColors()
+                }
+            ) { Text(confirmLabel) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("取消") }

@@ -84,7 +84,7 @@ private fun CropContent(
     var cyRatio by remember { mutableStateOf(0.5f) }
 
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().background(colors.background)
+        modifier = Modifier.fillMaxSize().background(colors.surface)
     ) {
         val headerPx = with(density) { 56.dp.toPx() }
         val footerPx = with(density) { 88.dp.toPx() }
@@ -119,7 +119,7 @@ private fun CropContent(
         val frameTop = cy - halfH
 
         val strokePx = with(density) { 2.dp.toPx() }
-        val maskColor = colors.background.copy(alpha = 0.65f)
+        val maskColor = colors.scrim.copy(alpha = 0.62f)
         val frameColor = colors.primary
 
         Column(Modifier.fillMaxSize()) {
@@ -128,12 +128,12 @@ private fun CropContent(
                 modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(onClick = onCancel) { Text("取消", color = colors.textColor) }
+                TextButton(onClick = onCancel) { Text("取消", color = colors.onSurface) }
                 Spacer(Modifier.weight(1f))
                 Text(
                     "裁剪图片",
                     style = MaterialTheme.typography.titleMedium,
-                    color = colors.textColor
+                    color = colors.onSurface
                 )
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = {

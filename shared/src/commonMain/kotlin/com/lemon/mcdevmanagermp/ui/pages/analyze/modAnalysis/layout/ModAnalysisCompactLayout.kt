@@ -20,7 +20,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ShowChart
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -210,7 +217,7 @@ private fun ModTitleCard(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = IconPack.Star,
+                    imageVector = Icons.Filled.Star,
                     contentDescription = "评分",
                     modifier = Modifier.size(16.dp),
                     tint = colors.primary
@@ -237,25 +244,25 @@ private fun MetricsGrid(
 ) {
     val items = listOf(
         CompactMetricItem(
-            IconPack.LineChart,
+            Icons.Filled.ShoppingBag,
             "新增购买",
             metrics.newPurchaseCount.toString(),
             "${(metrics.newPurchasePercent * 1000).toInt() / 10.0}"
         ),
         CompactMetricItem(
-            IconPack.LineChart,
+            Icons.Filled.Groups,
             "日活",
             metrics.dau.toString(),
             "${(metrics.dauPercent * 1000).toInt() / 10.0}"
         ),
         CompactMetricItem(
-            IconPack.LineChart,
+            Icons.Filled.Favorite,
             "新增粉丝",
             metrics.newFollowCount.toString(),
             "${(metrics.newFollowPercent * 1000).toInt() / 10.0}"
         ),
         CompactMetricItem(
-            IconPack.LineChart,
+            Icons.Filled.Schedule,
             "人均游玩(min)",
             "${(metrics.avgPlayTime * 10).toInt() / 10.0}",
             "${(metrics.avgPlayTimePercent * 1000).toInt() / 10.0}"
@@ -384,11 +391,11 @@ private fun ChartTypeRow(
                 .background(colors.surfaceContainerLow).padding(2.dp)
         ) {
             ChartTypeButton(
-                icon = IconPack.LineChart,
+                icon = Icons.AutoMirrored.Filled.ShowChart,
                 isSelected = chartType == ChartType.LINE,
                 onClick = { if (chartType != ChartType.LINE) onToggle() })
             ChartTypeButton(
-                icon = IconPack.BarChart,
+                icon = Icons.Filled.BarChart,
                 isSelected = chartType == ChartType.COLUMN,
                 onClick = { if (chartType != ChartType.COLUMN) onToggle() })
         }

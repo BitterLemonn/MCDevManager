@@ -82,8 +82,8 @@ internal fun PlaceholderSection(
                     color = colors.onSurfaceVariant
                 )
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = colors.surfaceContainerHigh
+                    shape = MaterialTheme.shapes.extraSmall,
+                    color = colors.surfaceContainerHighest
                 ) {
                     Text(
                         text = "即将推出",

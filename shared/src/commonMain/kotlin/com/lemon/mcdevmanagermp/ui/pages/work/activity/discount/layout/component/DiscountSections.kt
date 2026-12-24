@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -389,10 +390,16 @@ internal fun DiscountJoinedSection(
                 )
             },
             confirmButton = {
-                Button(onClick = {
-                    onAction(DiscountActivityAction.CancelJoin(itemId))
-                    pendingCancel = null
-                }) { Text("撤销") }
+                Button(
+                    onClick = {
+                        onAction(DiscountActivityAction.CancelJoin(itemId))
+                        pendingCancel = null
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.error,
+                        contentColor = colors.onError,
+                    )
+                ) { Text("撤销") }
             },
             dismissButton = {
                 TextButton(onClick = { pendingCancel = null }) { Text("取消") }

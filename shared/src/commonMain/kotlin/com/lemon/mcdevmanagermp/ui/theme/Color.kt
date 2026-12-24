@@ -5,6 +5,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import kotlin.math.max
 import kotlin.math.min
 
 // ============================================================
@@ -16,18 +18,13 @@ const val DefaultSeedColorLong = 0xFF4F378BL
 data class SeedColorOption(val name: String, val color: Color, val colorLong: Long)
 
 val PredefinedSeedColors = listOf(
-    SeedColorOption("Mauve",     Color(0xFF4F378B), 0xFF4F378BL),
-    SeedColorOption("Basil",     Color(0xFF2D6A4F), 0xFF2D6A4FL),
-    SeedColorOption("Cerulean",  Color(0xFF1B4965), 0xFF1B4965L),
-    SeedColorOption("Crimson",   Color(0xFF9A1B29), 0xFF9A1B29L),
-    SeedColorOption("Tangerine", Color(0xFFBF4E00), 0xFFBF4E00L),
-    SeedColorOption("Marigold",  Color(0xFF8B6914), 0xFF8B6914L),
-    SeedColorOption("Rose",      Color(0xFF8B2252), 0xFF8B2252L),
-    SeedColorOption("Lavender",  Color(0xFF6750A4), 0xFF6750A4L),
-    SeedColorOption("Sage",      Color(0xFF4A6741), 0xFF4A6741L),
-    SeedColorOption("Teal",      Color(0xFF00696F), 0xFF00696FL),
-    SeedColorOption("Slate",     Color(0xFF4A5467), 0xFF4A5467L),
-    SeedColorOption("Cocoa",     Color(0xFF6B3A2A), 0xFF6B3A2AL),
+    SeedColorOption("紫罗兰", Color(0xFF4F378B), 0xFF4F378BL),
+    SeedColorOption("宝石蓝", Color(0xFF1A5CC8), 0xFF1A5CC8L),
+    SeedColorOption("青瓷", Color(0xFF00777B), 0xFF00777BL),
+    SeedColorOption("森绿", Color(0xFF2E7D32), 0xFF2E7D32L),
+    SeedColorOption("琥珀", Color(0xFFB07800), 0xFFB07800L),
+    SeedColorOption("绯红", Color(0xFFB71C1C), 0xFFB71C1CL),
+    SeedColorOption("玫粉", Color(0xFFAF1B6C), 0xFFAF1B6CL),
 )
 
 // ============================================================
@@ -36,11 +33,19 @@ val PredefinedSeedColors = listOf(
 data class ExtendedColors(
     val textColor: Color,
     val success: Color,
+    val successContainer: Color,
+    val onSuccessContainer: Color,
     val warning: Color,
+    val warningContainer: Color,
+    val onWarningContainer: Color,
     val danger: Color,
     val info: Color,
+    val infoContainer: Color,
+    val onInfoContainer: Color,
     val vip: Color,
     val gold: Color,
+    val goldContainer: Color,
+    val onGoldContainer: Color,
     val online: Color,
     val offline: Color,
     val rarity: Color,
@@ -62,12 +67,15 @@ class AppColors(
     val onPrimary: Color get() = scheme.onPrimary
     val primaryContainer: Color get() = scheme.primaryContainer
     val onPrimaryContainer: Color get() = scheme.onPrimaryContainer
+    val inversePrimary: Color get() = scheme.inversePrimary
     val secondary: Color get() = scheme.secondary
     val onSecondary: Color get() = scheme.onSecondary
     val secondaryContainer: Color get() = scheme.secondaryContainer
     val onSecondaryContainer: Color get() = scheme.onSecondaryContainer
     val tertiary: Color get() = scheme.tertiary
     val onTertiary: Color get() = scheme.onTertiary
+    val tertiaryContainer: Color get() = scheme.tertiaryContainer
+    val onTertiaryContainer: Color get() = scheme.onTertiaryContainer
     val background: Color get() = scheme.background
     val onBackground: Color get() = scheme.onBackground
     val surface: Color get() = scheme.surface
@@ -75,6 +83,8 @@ class AppColors(
     val surfaceVariant: Color get() = scheme.surfaceVariant
     val onSurfaceVariant: Color get() = scheme.onSurfaceVariant
     val surfaceTint: Color get() = scheme.surfaceTint
+    val surfaceBright: Color get() = scheme.surfaceBright
+    val surfaceDim: Color get() = scheme.surfaceDim
     val inverseSurface: Color get() = scheme.inverseSurface
     val inverseOnSurface: Color get() = scheme.inverseOnSurface
     val surfaceContainer: Color get() = scheme.surfaceContainer
@@ -84,23 +94,33 @@ class AppColors(
     val surfaceContainerLowest: Color get() = scheme.surfaceContainerLowest
     val error: Color get() = scheme.error
     val onError: Color get() = scheme.onError
+    val errorContainer: Color get() = scheme.errorContainer
+    val onErrorContainer: Color get() = scheme.onErrorContainer
     val outline: Color get() = scheme.outline
     val outlineVariant: Color get() = scheme.outlineVariant
     val scrim: Color get() = scheme.scrim
 
-    // 业务语义色
-    val textColor: Color get() = extended.textColor
+    // 业务语义色（textColor/divider 收敛至动态方案的 onSurface/outlineVariant，确保动态取色一致）
+    val textColor: Color get() = scheme.onSurface
     val success: Color get() = extended.success
+    val successContainer: Color get() = extended.successContainer
+    val onSuccessContainer: Color get() = extended.onSuccessContainer
     val warning: Color get() = extended.warning
-    val danger: Color get() = extended.danger
+    val warningContainer: Color get() = extended.warningContainer
+    val onWarningContainer: Color get() = extended.onWarningContainer
+    val danger: Color get() = scheme.error
     val info: Color get() = extended.info
+    val infoContainer: Color get() = extended.infoContainer
+    val onInfoContainer: Color get() = extended.onInfoContainer
     val vip: Color get() = extended.vip
     val gold: Color get() = extended.gold
+    val goldContainer: Color get() = extended.goldContainer
+    val onGoldContainer: Color get() = extended.onGoldContainer
     val online: Color get() = extended.online
     val offline: Color get() = extended.offline
     val rarity: Color get() = extended.rarity
     val gameQuality: Color get() = extended.gameQuality
-    val divider: Color get() = extended.divider
+    val divider: Color get() = scheme.outlineVariant
     val disabled: Color get() = extended.disabled
     val shimmer: Color get() = extended.shimmer
 }
@@ -162,6 +182,35 @@ private fun hslColor(h: Float, s: Float, l: Float, alpha: Float = 1f): Color {
     return Color(r, g, b, alpha)
 }
 
+private fun contrastRatio(c1: Color, c2: Color): Float {
+    val l1 = c1.luminance()
+    val l2 = c2.luminance()
+    return (max(l1, l2) + 0.05f) / (min(l1, l2) + 0.05f)
+}
+
+/**
+ * 调整明度确保与前景色达到 WCAG AA 最小对比度（默认 4.5:1），
+ * 避免高明度色相（如黄、绿）在 sRGB HSL 固定 L 值下白字失读。
+ */
+private fun ensureMinContrast(
+    h: Float,
+    s: Float,
+    initialL: Float,
+    against: Color,
+    darken: Boolean,
+    minRatio: Float = 4.5f,
+): Color {
+    var l = initialL
+    var candidate = hslColor(h, s, l)
+    var step = 0
+    while (contrastRatio(candidate, against) < minRatio && step < 24) {
+        l = if (darken) (l - 0.02f).coerceAtLeast(0.14f) else (l + 0.02f).coerceAtMost(0.92f)
+        candidate = hslColor(h, s, l)
+        step++
+    }
+    return candidate
+}
+
 // ============================================================
 // Seed-based ColorScheme Generators
 // ============================================================
@@ -172,50 +221,55 @@ fun seedLightColorScheme(seed: Color = DefaultSeedColor): ColorScheme {
     val tertiaryHue = (h + 32f) % 360f
     val primarySat = min(s, 0.54f)
 
+    val primary = ensureMinContrast(h, primarySat, 0.42f, Color.White, darken = true)
+    val secondary = ensureMinContrast(h, min(s, 0.24f), 0.42f, Color.White, darken = true)
+    val tertiary = ensureMinContrast(tertiaryHue, min(s, 0.34f), 0.42f, Color.White, darken = true)
+    val surface = hslColor(neutralHue, min(s, 0.06f), 0.985f)
+
     return lightColorScheme(
-        primary = hslColor(h, primarySat, 0.44f),
+        primary = primary,
         onPrimary = Color.White,
-        primaryContainer = hslColor(h, min(s, 0.42f), 0.93f),
-        onPrimaryContainer = hslColor(h, min(s, 0.52f), 0.22f),
-        inversePrimary = hslColor(h, min(s, 0.52f), 0.76f),
+        primaryContainer = hslColor(h, min(s, 0.44f), 0.92f),
+        onPrimaryContainer = hslColor(h, min(s, 0.56f), 0.18f),
+        inversePrimary = hslColor(h, min(s, 0.52f), 0.78f),
 
-        secondary = hslColor(h, min(s, 0.24f), 0.44f),
+        secondary = secondary,
         onSecondary = Color.White,
-        secondaryContainer = hslColor(h, min(s, 0.26f), 0.925f),
-        onSecondaryContainer = hslColor(h, min(s, 0.32f), 0.22f),
+        secondaryContainer = hslColor(h, min(s, 0.28f), 0.91f),
+        onSecondaryContainer = hslColor(h, min(s, 0.34f), 0.18f),
 
-        tertiary = hslColor(tertiaryHue, min(s, 0.34f), 0.44f),
+        tertiary = tertiary,
         onTertiary = Color.White,
-        tertiaryContainer = hslColor(tertiaryHue, min(s, 0.32f), 0.925f),
-        onTertiaryContainer = hslColor(tertiaryHue, min(s, 0.38f), 0.22f),
+        tertiaryContainer = hslColor(tertiaryHue, min(s, 0.34f), 0.91f),
+        onTertiaryContainer = hslColor(tertiaryHue, min(s, 0.40f), 0.18f),
 
-        // 浅色画布采用清透微染浅灰，配合洁净纯白主卡片（surfaceContainerHigh）拉开现代层次感
-        background = hslColor(neutralHue, min(s, 0.10f), 0.955f),
-        onBackground = hslColor(neutralHue, min(s, 0.10f), 0.13f),
-        surface = hslColor(neutralHue, min(s, 0.08f), 0.975f),
-        onSurface = hslColor(neutralHue, min(s, 0.10f), 0.13f),
-        surfaceVariant = hslColor(neutralHue, min(s, 0.10f), 0.935f),
-        onSurfaceVariant = hslColor(neutralHue, min(s, 0.10f), 0.42f),
-        surfaceTint = hslColor(h, primarySat, 0.44f),
+        // 遵循 M3 5 级单调递减明度阶梯：Lowest(1.0) > surface(0.985) > Low(0.965) > Default(0.945) > High(0.925) > Highest(0.90)
+        background = surface,
+        onBackground = hslColor(neutralHue, min(s, 0.10f), 0.12f),
+        surface = surface,
+        onSurface = hslColor(neutralHue, min(s, 0.10f), 0.12f),
+        surfaceVariant = hslColor(neutralHue, min(s, 0.11f), 0.90f),
+        onSurfaceVariant = hslColor(neutralHue, min(s, 0.10f), 0.34f),
+        surfaceTint = primary,
 
-        inverseSurface = hslColor(neutralHue, min(s, 0.12f), 0.18f),
+        inverseSurface = hslColor(neutralHue, min(s, 0.10f), 0.19f),
         inverseOnSurface = hslColor(neutralHue, min(s, 0.06f), 0.95f),
 
         surfaceBright = Color.White,
-        surfaceDim = hslColor(neutralHue, min(s, 0.10f), 0.91f),
+        surfaceDim = hslColor(neutralHue, min(s, 0.10f), 0.87f),
         surfaceContainerLowest = Color.White,
         surfaceContainerLow = hslColor(neutralHue, min(s, 0.08f), 0.965f),
-        surfaceContainer = hslColor(neutralHue, min(s, 0.06f), 0.985f),
-        surfaceContainerHigh = Color.White,
-        surfaceContainerHighest = hslColor(neutralHue, min(s, 0.10f), 0.945f),
+        surfaceContainer = hslColor(neutralHue, min(s, 0.09f), 0.945f),
+        surfaceContainerHigh = hslColor(neutralHue, min(s, 0.10f), 0.925f),
+        surfaceContainerHighest = hslColor(neutralHue, min(s, 0.11f), 0.90f),
 
         error = Color(0xFFBA1A1A),
         onError = Color.White,
         errorContainer = Color(0xFFFFDAD6),
         onErrorContainer = Color(0xFF410002),
 
-        outline = hslColor(neutralHue, min(s, 0.10f), 0.58f),
-        outlineVariant = hslColor(neutralHue, min(s, 0.10f), 0.87f),
+        outline = hslColor(neutralHue, min(s, 0.10f), 0.48f),
+        outlineVariant = hslColor(neutralHue, min(s, 0.10f), 0.82f),
         scrim = Color.Black,
     )
 }
@@ -224,87 +278,110 @@ fun seedDarkColorScheme(seed: Color = DefaultSeedColor): ColorScheme {
     val (h, s, _) = seed.toHsl()
     val neutralHue = h
     val tertiaryHue = (h + 32f) % 360f
+    val onPrimary = hslColor(h, min(s, 0.56f), 0.16f)
+    val onSecondary = hslColor(h, min(s, 0.24f), 0.16f)
+    val onTertiary = hslColor(tertiaryHue, min(s, 0.34f), 0.16f)
+    val primary = ensureMinContrast(h, min(s, 0.56f), 0.76f, onPrimary, darken = false)
+    val secondary = ensureMinContrast(h, min(s, 0.26f), 0.76f, onSecondary, darken = false)
+    val tertiary = ensureMinContrast(tertiaryHue, min(s, 0.36f), 0.76f, onTertiary, darken = false)
+    val surface = hslColor(neutralHue, min(s, 0.06f), 0.09f)
 
     return darkColorScheme(
-        primary = hslColor(h, min(s, 0.56f), 0.74f),
-        onPrimary = hslColor(h, min(s, 0.56f), 0.16f),
+        primary = primary,
+        onPrimary = onPrimary,
         primaryContainer = hslColor(h, min(s, 0.44f), 0.28f),
-        onPrimaryContainer = hslColor(h, min(s, 0.55f), 0.90f),
-        inversePrimary = hslColor(h, min(s, 0.54f), 0.44f),
+        onPrimaryContainer = hslColor(h, min(s, 0.55f), 0.91f),
+        inversePrimary = hslColor(h, min(s, 0.54f), 0.42f),
 
-        secondary = hslColor(h, min(s, 0.24f), 0.74f),
-        onSecondary = hslColor(h, min(s, 0.24f), 0.16f),
-        secondaryContainer = hslColor(h, min(s, 0.24f), 0.28f),
-        onSecondaryContainer = hslColor(h, min(s, 0.24f), 0.90f),
+        secondary = secondary,
+        onSecondary = onSecondary,
+        secondaryContainer = hslColor(h, min(s, 0.26f), 0.28f),
+        onSecondaryContainer = hslColor(h, min(s, 0.28f), 0.91f),
 
-        tertiary = hslColor(tertiaryHue, min(s, 0.34f), 0.74f),
-        onTertiary = hslColor(tertiaryHue, min(s, 0.34f), 0.16f),
-        tertiaryContainer = hslColor(tertiaryHue, min(s, 0.30f), 0.28f),
-        onTertiaryContainer = hslColor(tertiaryHue, min(s, 0.36f), 0.90f),
+        tertiary = tertiary,
+        onTertiary = onTertiary,
+        tertiaryContainer = hslColor(tertiaryHue, min(s, 0.32f), 0.28f),
+        onTertiaryContainer = hslColor(tertiaryHue, min(s, 0.38f), 0.91f),
 
-        background = hslColor(neutralHue, min(s, 0.06f), 0.08f),
+        background = surface,
         onBackground = hslColor(neutralHue, min(s, 0.04f), 0.90f),
-        surface = hslColor(neutralHue, min(s, 0.06f), 0.10f),
+        surface = surface,
         onSurface = hslColor(neutralHue, min(s, 0.04f), 0.90f),
-        surfaceVariant = hslColor(neutralHue, min(s, 0.10f), 0.18f),
-        onSurfaceVariant = hslColor(neutralHue, min(s, 0.10f), 0.74f),
-        surfaceTint = hslColor(h, min(s, 0.56f), 0.74f),
+        surfaceVariant = hslColor(neutralHue, min(s, 0.10f), 0.20f),
+        onSurfaceVariant = hslColor(neutralHue, min(s, 0.10f), 0.76f),
+        surfaceTint = primary,
 
         inverseSurface = hslColor(neutralHue, min(s, 0.04f), 0.90f),
         inverseOnSurface = hslColor(neutralHue, min(s, 0.06f), 0.15f),
 
-        surfaceBright = hslColor(neutralHue, min(s, 0.06f), 0.22f),
-        surfaceDim = hslColor(neutralHue, min(s, 0.06f), 0.08f),
+        surfaceBright = hslColor(neutralHue, min(s, 0.06f), 0.24f),
+        surfaceDim = hslColor(neutralHue, min(s, 0.06f), 0.07f),
+        surfaceContainerLowest = hslColor(neutralHue, min(s, 0.06f), 0.06f),
+        surfaceContainerLow = hslColor(neutralHue, min(s, 0.06f), 0.11f),
         surfaceContainer = hslColor(neutralHue, min(s, 0.06f), 0.14f),
         surfaceContainerHigh = hslColor(neutralHue, min(s, 0.06f), 0.18f),
         surfaceContainerHighest = hslColor(neutralHue, min(s, 0.06f), 0.22f),
-        surfaceContainerLow = hslColor(neutralHue, min(s, 0.06f), 0.11f),
-        surfaceContainerLowest = hslColor(neutralHue, min(s, 0.06f), 0.06f),
 
         error = Color(0xFFFFB4AB),
         onError = Color(0xFF690005),
         errorContainer = Color(0xFF93000A),
         onErrorContainer = Color(0xFFFFDAD6),
 
-        outline = hslColor(neutralHue, min(s, 0.06f), 0.48f),
+        outline = hslColor(neutralHue, min(s, 0.06f), 0.54f),
         outlineVariant = hslColor(neutralHue, min(s, 0.08f), 0.28f),
         scrim = Color.Black,
     )
 }
 
 // ============================================================
-// ExtendedColors — 从 ColorScheme 派生的亮/暗业务色
+// ExtendedColors — 亮/暗业务语义色及成对容器色
 // ============================================================
 
 fun lightExtendedColors() = ExtendedColors(
     textColor = Color(0xFF1E1F24),
-    success = Color(0xFF2F7D57),
-    warning = Color(0xFFB5761A),
+    success = Color(0xFF216D48),
+    successContainer = Color(0xFFD1F2DF),
+    onSuccessContainer = Color(0xFF0A3822),
+    warning = Color(0xFF8C5A00),
+    warningContainer = Color(0xFFFFE5B8),
+    onWarningContainer = Color(0xFF3E2600),
     danger = Color(0xFFBA1A1A),
-    info = Color(0xFF2B7A9B),
-    vip = Color(0xFFB5761A),
-    gold = Color(0xFFC29024),
-    online = Color(0xFF2F855A),
-    offline = Color(0xFF8C929C),
-    rarity = Color(0xFF755BB4),
-    gameQuality = Color(0xFFC96A34),
-    divider = Color(0xFFE5E7EE),
+    info = Color(0xFF1E6586),
+    infoContainer = Color(0xFFCDE9F8),
+    onInfoContainer = Color(0xFF083247),
+    vip = Color(0xFF8C5A00),
+    gold = Color(0xFF8B6200),
+    goldContainer = Color(0xFFFFE8B3),
+    onGoldContainer = Color(0xFF3D2900),
+    online = Color(0xFF216D48),
+    offline = Color(0xFF6C727C),
+    rarity = Color(0xFF674DA6),
+    gameQuality = Color(0xFFA84F1E),
+    divider = Color(0xFFD5D7E0),
     disabled = Color(0xFFC7CBD4),
-    shimmer = Color(0xFFECEEF3),
+    shimmer = Color(0xFFE4E6ED),
 )
 
 fun darkExtendedColors() = ExtendedColors(
     textColor = Color(0xFFE6E4EA),
-    success = Color(0xFF6BBF92),
-    warning = Color(0xFFD9A654),
+    success = Color(0xFF7AD6A4),
+    successContainer = Color(0xFF174E33),
+    onSuccessContainer = Color(0xFFC5F4D9),
+    warning = Color(0xFFEBB763),
+    warningContainer = Color(0xFF573B06),
+    onWarningContainer = Color(0xFFFFE3B0),
     danger = Color(0xFFFFB4AB),
-    info = Color(0xFF6FB1D1),
-    vip = Color(0xFFD9A654),
-    gold = Color(0xFFDFB864),
-    online = Color(0xFF6BBF92),
-    offline = Color(0xFF7B818C),
-    rarity = Color(0xFFA792D6),
-    gameQuality = Color(0xFFE09468),
+    info = Color(0xFF82C5E6),
+    infoContainer = Color(0xFF124660),
+    onInfoContainer = Color(0xFFCDE9F8),
+    vip = Color(0xFFEBB763),
+    gold = Color(0xFFF0C66B),
+    goldContainer = Color(0xFF543C04),
+    onGoldContainer = Color(0xFFFFE5A6),
+    online = Color(0xFF7AD6A4),
+    offline = Color(0xFF8C929E),
+    rarity = Color(0xFFC2B0EC),
+    gameQuality = Color(0xFFEEA57D),
     divider = Color(0xFF333640),
     disabled = Color(0xFF4B4F5A),
     shimmer = Color(0xFF333640),

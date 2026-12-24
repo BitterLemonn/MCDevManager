@@ -66,6 +66,7 @@ import com.lemon.mcdevmanagermp.data.consts.getLevelName
 import com.lemon.mcdevmanagermp.data.vo.netease.user.LevelInfoVO
 import com.lemon.mcdevmanagermp.domain.account.Account
 import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBar
+import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBarHeight
 import com.lemon.mcdevmanagermp.ui.components.LocalWindowWidthSizeClass
 import com.lemon.mcdevmanagermp.ui.components.collectUiEffect
 import com.lemon.mcdevmanagermp.ui.pages.settings.account.layout.CompactAccountLayout
@@ -139,7 +140,7 @@ fun AccountManagementPage(
                 .verticalScroll(scrollState)
         ) {
             Spacer(Modifier.height(statusBarTop))
-            Spacer(Modifier.height(56.dp))
+            Spacer(Modifier.height(CollapsingTopBarHeight + 4.dp))
 
             Box(
                 modifier = Modifier
@@ -579,11 +580,7 @@ private fun AccountCard(
                     } else {
                         // Switch button
                         IconButton(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(CircleShape),
                             onClick = onSwitch,
-                            shape = CircleShape,
                             enabled = true,
                             interactionSource = remember { MutableInteractionSource() },
                             colors = IconButtonDefaults.iconButtonColors(),
@@ -591,19 +588,13 @@ private fun AccountCard(
                             Icon(
                                 imageVector = Icons.Filled.SwitchAccount,
                                 contentDescription = "切换",
-                                modifier = Modifier.size(16.dp),
+                                modifier = Modifier.size(20.dp),
                                 tint = colors.primary
                             )
                         }
 
-                        Spacer(Modifier.width(4.dp))
-
                         IconButton(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(CircleShape),
                             onClick = onDelete,
-                            shape = CircleShape,
                             enabled = true,
                             interactionSource = remember { MutableInteractionSource() },
                             colors = IconButtonDefaults.iconButtonColors(),
@@ -611,8 +602,8 @@ private fun AccountCard(
                             Icon(
                                 imageVector = Icons.Filled.Delete,
                                 contentDescription = "删除",
-                                modifier = Modifier.size(16.dp),
-                                tint = colors.danger
+                                modifier = Modifier.size(20.dp),
+                                tint = colors.error
                             )
                         }
                     }

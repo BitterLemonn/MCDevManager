@@ -24,11 +24,10 @@ val IconPack.Dashboard: ImageVector
             return _dashboard!!
         }
         _dashboard = Builder(
-            name = "Dashboard", defaultWidth = 200.0.dp, defaultHeight =
-                200.0.dp, viewportWidth = 1024.0f, viewportHeight = 1024.0f
+            name = "Dashboard", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 1024.0f, viewportHeight = 1024.0f
         ).apply {
             path(
-                fill = SolidColor(Color(0xFFFFFFFF)), stroke = null, strokeLineWidth = 0.0f,
+                fill = SolidColor(Color.Black), stroke = null, strokeLineWidth = 0.0f,
                 strokeLineCap = Butt, strokeLineJoin = Miter, strokeLineMiter = 4.0f,
                 pathFillType = NonZero
             ) {

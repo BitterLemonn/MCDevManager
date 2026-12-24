@@ -51,8 +51,8 @@ internal fun ChartSection(
     // 数据为空时不渲染图表
     if (modValues.isEmpty()) return
 
-    // key 确保切换 chartType 或 metricType 时完全重建所有内部状态
-    key(chartType, metricType) {
+    // 仅在切换 chartType 时重建，切换 metricType 保留 modelProducer 以触发平滑过渡
+    key(chartType) {
         val modelProducer = remember { CartesianChartModelProducer() }
         val dateLabelsKey = remember { ExtraStore.Key<List<String>>() }
 

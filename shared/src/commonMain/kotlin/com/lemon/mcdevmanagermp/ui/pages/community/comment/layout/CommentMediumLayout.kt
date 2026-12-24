@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBarHeight
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.CommentAction
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.CommentSortOrder
 import com.lemon.mcdevmanagermp.ui.pages.community.comment.CommentState
@@ -171,7 +172,7 @@ private fun MediumCommentGridScreen(
             contentPadding = PaddingValues(
                 start = horizontalPadding,
                 end = horizontalPadding,
-                top = statusBarTop + 60.dp,
+                top = statusBarTop + CollapsingTopBarHeight + 4.dp,
                 bottom = navBarBottom + 20.dp
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -1,7 +1,8 @@
 package com.lemon.mcdevmanagermp.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -19,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 
 /**
@@ -128,16 +129,14 @@ fun TagInputField(
                 tags.forEachIndexed { index, tag ->
                     InputChip(
                         selected = false,
-                        onClick = {},
+                        onClick = { onRemove(index) },
                         label = { Text(tag) },
                         trailingIcon = {
                             Icon(
                                 imageVector = Icons.Filled.Close,
                                 contentDescription = "删除标签",
                                 tint = colors.onSurfaceVariant,
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .clickable(onClick = { onRemove(index) })
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     )
@@ -176,11 +175,17 @@ fun TagInputField(
 
                 displayList.isNotEmpty() -> {
                     {
+                        val arrowRotation by animateFloatAsState(
+                            targetValue = if (menuOpen) 180f else 0f,
+                            animationSpec = AppMotion.standardFloatSpec(),
+                            label = "tagSuggestArrow",
+                        )
                         IconButton(onClick = { expanded = !expanded }) {
                             Icon(
-                                imageVector = if (menuOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                                imageVector = Icons.Filled.KeyboardArrowDown,
                                 contentDescription = if (menuOpen) "收起推荐标签" else "展开推荐标签",
-                                tint = colors.onSurfaceVariant
+                                tint = colors.onSurfaceVariant,
+                                modifier = Modifier.rotate(arrowRotation)
                             )
                         }
                     }
@@ -196,28 +201,32 @@ fun TagInputField(
                 focusManager.clearFocus()
             })
         )
-        if (menuOpen) {
-            Spacer(Modifier.height(4.dp))
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 220.dp),
-                shape = RoundedCornerShape(8.dp),
-                color = colors.scheme.surface,
-                tonalElevation = 3.dp,
-                shadowElevation = 2.dp,
-                border = BorderStroke(1.dp, colors.outlineVariant)
-            ) {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    displayList.forEach { tag ->
-                        DropdownMenuItem(
-                            text = { Text(tag) },
-                            onClick = {
-                                onAdd(tag)
-                                input = ""
-                                focusRequester.requestFocus()
-                            }
-                        )
+        AnimatedVisibility(
+            visible = menuOpen,
+            enter = AppMotion.expandVerticallyTransition(),
+            exit = AppMotion.shrinkVerticallyTransition(),
+        ) {
+            Column {
+                Spacer(Modifier.height(4.dp))
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 220.dp),
+                    shape = MaterialTheme.shapes.small,
+                    color = colors.surfaceContainerLow,
+                    border = BorderStroke(1.dp, colors.outlineVariant)
+                ) {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        displayList.forEach { tag ->
+                            DropdownMenuItem(
+                                text = { Text(tag) },
+                                onClick = {
+                                    onAdd(tag)
+                                    input = ""
+                                    focusRequester.requestFocus()
+                                }
+                            )
+                        }
                     }
                 }
             }

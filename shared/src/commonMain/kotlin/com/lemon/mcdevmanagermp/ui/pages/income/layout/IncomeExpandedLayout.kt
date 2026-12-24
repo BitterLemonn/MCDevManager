@@ -1,6 +1,7 @@
 package com.lemon.mcdevmanagermp.ui.pages.income.layout
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -43,6 +44,7 @@ import com.lemon.mcdevmanagermp.ui.pages.income.components.IncomeDetailPane
 import com.lemon.mcdevmanagermp.ui.pages.income.components.IncomeMasterListItem
 import com.lemon.mcdevmanagermp.ui.pages.income.components.IncomeTopBar
 import com.lemon.mcdevmanagermp.ui.pages.income.components.SettleActionBanner
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 
 /**
@@ -169,7 +171,8 @@ internal fun ExpandedIncomeLayout(
                                 data = income,
                                 ecoFeeRate = ecoFeeRate,
                                 selected = income.id == selectedIncome?.id,
-                                onClick = { onAction(IncomeAction.SelectIncome(income.id)) }
+                                onClick = { onAction(IncomeAction.SelectIncome(income.id)) },
+                                modifier = Modifier.animateItem(placementSpec = AppMotion.itemPlacementSpec())
                             )
                         }
                         item { Spacer(Modifier.height(4.dp)) }
@@ -184,12 +187,20 @@ internal fun ExpandedIncomeLayout(
             )
 
             // 右侧 Detail 详情面板
-            IncomeDetailPane(
-                selectedIncome = selectedIncome,
-                state = state,
-                onStartSettle = { onAction(IncomeAction.GetApplyDetail(it)) },
-                modifier = Modifier.weight(1f).fillMaxHeight()
-            )
+            AnimatedContent(
+                targetState = selectedIncome,
+                contentKey = { it?.id },
+                transitionSpec = { AppMotion.fadeThrough() },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                label = "income_detail_pane",
+            ) { targetIncome ->
+                IncomeDetailPane(
+                    selectedIncome = targetIncome,
+                    state = state,
+                    onStartSettle = { onAction(IncomeAction.GetApplyDetail(it)) },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
     }
 }

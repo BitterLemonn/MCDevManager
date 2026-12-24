@@ -1,8 +1,6 @@
 package com.lemon.mcdevmanagermp.ui.navigation
 
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -10,7 +8,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -38,6 +36,7 @@ import com.lemon.mcdevmanagermp.ui.pages.mailbox.MailboxPage
 import com.lemon.mcdevmanagermp.ui.pages.main.MainPage
 import com.lemon.mcdevmanagermp.ui.pages.settings.SettingsContent
 import com.lemon.mcdevmanagermp.ui.pages.splash.SplashPage
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 
 @Composable
@@ -67,34 +66,14 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                         navController = navController,
                         startDestination = Route.Splash,
                         modifier = Modifier,
-                        enterTransition = {
-                            slideIntoContainer(
-                                AnimatedContentTransitionScope.SlideDirection.Start,
-                                animationSpec = tween(350)
-                            ) + fadeIn(tween(350))
-                        },
-                        exitTransition = {
-                            slideOutOfContainer(
-                                AnimatedContentTransitionScope.SlideDirection.Start,
-                                animationSpec = tween(350)
-                            ) + fadeOut(tween(350))
-                        },
-                        popEnterTransition = {
-                            slideIntoContainer(
-                                AnimatedContentTransitionScope.SlideDirection.End,
-                                animationSpec = tween(350)
-                            ) + fadeIn(tween(350))
-                        },
-                        popExitTransition = {
-                            slideOutOfContainer(
-                                AnimatedContentTransitionScope.SlideDirection.End,
-                                animationSpec = tween(350)
-                            ) + fadeOut(tween(350))
-                        }
+                        enterTransition = { AppMotion.navEnter(forward = true) },
+                        exitTransition = { AppMotion.navExit(forward = true) },
+                        popEnterTransition = { AppMotion.navEnter(forward = false) },
+                        popExitTransition = { AppMotion.navExit(forward = false) },
                     ) {
                         composable<Route.Splash>(
-                            exitTransition = { fadeOut(tween(500)) },
-                            popExitTransition = { fadeOut(tween(500)) }
+                            exitTransition = { fadeOut(tween(AppMotion.DurationMedium, easing = AppMotion.EmphasizedAccelerate)) },
+                            popExitTransition = { fadeOut(tween(AppMotion.DurationMedium, easing = AppMotion.EmphasizedAccelerate)) },
                         ) {
                             SplashPage(
                                 onNavigateToLogin = {
@@ -186,9 +165,10 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                     ) { data ->
                         Snackbar(
                             snackbarData = data,
-                            shape = RoundedCornerShape(8.dp),
-                            containerColor = colors.surface,
-                            contentColor = colors.textColor
+                            shape = MaterialTheme.shapes.extraSmall,
+                            containerColor = colors.inverseSurface,
+                            contentColor = colors.inverseOnSurface,
+                            actionColor = colors.inversePrimary,
                         )
                     }
                 }

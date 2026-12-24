@@ -118,7 +118,7 @@ internal fun formatDisplayMonth(rawMonth: String): String {
 /**
  * 财务数字等宽对齐样式，确保金额在纵向列表与表格中逐位对齐。
  */
-internal fun TextStyle.tabularNumbers(): TextStyle = copy(fontFeatureSettings = "tnum")
+fun TextStyle.tabularNumbers(): TextStyle = copy(fontFeatureSettings = "tnum")
 
 /**
  * Material 3 语义徽章色调：严格映射到 ColorScheme 的成对 Container / onContainer 角色，

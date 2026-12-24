@@ -1,5 +1,6 @@
 package com.lemon.mcdevmanagermp.ui.pages.work.activity
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.lemon.mcdevmanagermp.data.vo.netease.activity.ActivityReviewItemVO
+import com.lemon.mcdevmanagermp.platform.BackHandler
 import com.lemon.mcdevmanagermp.ui.components.LocalWindowWidthSizeClass
 import com.lemon.mcdevmanagermp.ui.components.collectUiEffect
 import com.lemon.mcdevmanagermp.ui.pages.work.activity.detail.ActivityDetailPage
@@ -20,7 +22,15 @@ import com.lemon.mcdevmanagermp.ui.pages.work.activity.layout.ActivityCompactLay
 import com.lemon.mcdevmanagermp.ui.pages.work.activity.layout.ActivityExpandedLayout
 import com.lemon.mcdevmanagermp.ui.pages.work.activity.layout.ActivityMediumLayout
 import com.lemon.mcdevmanagermp.ui.pages.work.activity.participate.ActivityParticipatePage
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
+
+private sealed interface ActivityNavTarget {
+    val depth: Int
+    data object List : ActivityNavTarget { override val depth = 0 }
+    data class Detail(val activity: ActivityReviewItemVO) : ActivityNavTarget { override val depth = 1 }
+    data class Participate(val activity: ActivityReviewItemVO) : ActivityNavTarget { override val depth = 2 }
+}
 
 @Composable
 fun ActivityPage(
@@ -50,55 +60,82 @@ fun ActivityPage(
         viewModel.dispatch(ActivityAction.LoadData)
     }
 
-    // 所有宽度模式统一：参与页面全屏显示
-    if (participateTarget != null) {
-        ActivityParticipatePage(
-            activity = participateTarget!!,
-            onBack = { participateTarget = null },
-            showTopBar = true,
-            onSuccess = onParticipateSuccess
-        )
-        return
+    BackHandler(enabled = participateTarget != null || selectedActivity != null) {
+        when {
+            participateTarget != null -> participateTarget = null
+            selectedActivity != null -> selectedActivity = null
+        }
     }
 
-    // 详情页面全屏显示
-    if (selectedActivity != null) {
-        ActivityDetailPage(
-            activity = selectedActivity!!,
-            onBack = { selectedActivity = null },
-            onNavigateToParticipate = { participateTarget = it }
-        )
-        return
+    val navTarget: ActivityNavTarget = when {
+        participateTarget != null -> ActivityNavTarget.Participate(participateTarget!!)
+        selectedActivity != null -> ActivityNavTarget.Detail(selectedActivity!!)
+        else -> ActivityNavTarget.List
     }
 
-    // 列表页面：根据宽度选择不同布局
-    Box(modifier = Modifier.fillMaxSize().background(colors.background)) {
-        val widthSizeClass = LocalWindowWidthSizeClass.current
-
-        when (widthSizeClass) {
-            WindowWidthSizeClass.Expanded -> ActivityExpandedLayout(
-                state = state,
-                onAction = viewModel::dispatch,
-                onBack = onBack,
-                onItemClick = { selectedActivity = it }
-            )
-
-            WindowWidthSizeClass.Medium -> {
-                ActivityMediumLayout(
-                    state = state,
-                    onAction = viewModel::dispatch,
-                    onBack = onBack,
-                    onItemClick = { selectedActivity = it }
+    AnimatedContent(
+        targetState = navTarget,
+        contentKey = { target ->
+            when (target) {
+                ActivityNavTarget.List -> "list"
+                is ActivityNavTarget.Detail -> "detail_${target.activity.id}"
+                is ActivityNavTarget.Participate -> "participate_${target.activity.id}"
+            }
+        },
+        transitionSpec = {
+            AppMotion.sharedAxisX(forward = targetState.depth >= initialState.depth)
+        },
+        label = "activity_nav"
+    ) { target ->
+        when (target) {
+            is ActivityNavTarget.Participate -> {
+                ActivityParticipatePage(
+                    activity = target.activity,
+                    onBack = { participateTarget = null },
+                    showTopBar = true,
+                    onSuccess = onParticipateSuccess
                 )
             }
 
-            else -> {
-                ActivityCompactLayout(
-                    state = state,
-                    onAction = viewModel::dispatch,
-                    onBack = onBack,
-                    onItemClick = { selectedActivity = it }
+            is ActivityNavTarget.Detail -> {
+                ActivityDetailPage(
+                    activity = target.activity,
+                    onBack = { selectedActivity = null },
+                    onNavigateToParticipate = { participateTarget = it }
                 )
+            }
+
+            ActivityNavTarget.List -> {
+                Box(modifier = Modifier.fillMaxSize().background(colors.surface)) {
+                    val widthSizeClass = LocalWindowWidthSizeClass.current
+
+                    when (widthSizeClass) {
+                        WindowWidthSizeClass.Expanded -> ActivityExpandedLayout(
+                            state = state,
+                            onAction = viewModel::dispatch,
+                            onBack = onBack,
+                            onItemClick = { selectedActivity = it }
+                        )
+
+                        WindowWidthSizeClass.Medium -> {
+                            ActivityMediumLayout(
+                                state = state,
+                                onAction = viewModel::dispatch,
+                                onBack = onBack,
+                                onItemClick = { selectedActivity = it }
+                            )
+                        }
+
+                        else -> {
+                            ActivityCompactLayout(
+                                state = state,
+                                onAction = viewModel::dispatch,
+                                onBack = onBack,
+                                onItemClick = { selectedActivity = it }
+                            )
+                        }
+                    }
+                }
             }
         }
     }

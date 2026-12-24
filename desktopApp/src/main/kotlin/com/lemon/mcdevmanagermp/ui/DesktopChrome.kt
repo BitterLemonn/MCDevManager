@@ -1,5 +1,6 @@
 package com.lemon.mcdevmanagermp.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.hoverable
@@ -253,11 +254,18 @@ private fun CaptionButton(
     val hovered by interaction.collectIsHoveredAsState()
     val scheme = MaterialTheme.colorScheme
 
-    val (bg, fg) = when {
-        isClose && hovered -> Color(0xFFC42B1C) to Color.White
-        hovered -> scheme.surfaceVariant to scheme.onSurface
-        else -> Color.Transparent to scheme.onSurfaceVariant
+    val targetBg = when {
+        isClose && hovered -> Color(0xFFC42B1C)
+        hovered -> scheme.onSurface.copy(alpha = 0.08f)
+        else -> Color.Transparent
     }
+    val targetFg = when {
+        isClose && hovered -> Color.White
+        hovered -> scheme.onSurface
+        else -> scheme.onSurfaceVariant
+    }
+    val bg by animateColorAsState(targetBg, label = "captionButtonBg")
+    val fg by animateColorAsState(targetFg, label = "captionButtonFg")
 
     Box(
         modifier = Modifier

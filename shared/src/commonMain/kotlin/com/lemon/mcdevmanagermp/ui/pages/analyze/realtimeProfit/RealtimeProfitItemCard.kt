@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.data.dto.netease.income.OneResRealtimeIncomeVO
 import com.lemon.mcdevmanagermp.ui.components.LocalIncomePrivacy
 import com.lemon.mcdevmanagermp.ui.components.maskIncome
+import com.lemon.mcdevmanagermp.ui.components.tabularNumbers
 import com.lemon.mcdevmanagermp.ui.iconpack.IconPack
 import com.lemon.mcdevmanagermp.ui.iconpack.Mod
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
@@ -46,16 +49,17 @@ internal fun RealtimeProfitItemCard(
     val showPoint = data.totalPoints > 0 || (data.totalDiamonds == 0 && data.totalPoints == 0)
 
     val cardBgColor = when {
-        isSelected -> colors.primary.copy(alpha = 0.08f)
-        isHovered -> colors.primary.copy(alpha = 0.06f)
+        isSelected -> colors.secondaryContainer
+        isHovered -> colors.surfaceContainerHighest
         else -> colors.surfaceContainerHigh
     }
+    val primaryTextColor = if (isSelected) colors.onSecondaryContainer else colors.onSurface
 
     Card(
         modifier = Modifier
             .fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = cardBgColor),
-        shape = RoundedCornerShape(12.dp)
+        shape = MaterialTheme.shapes.medium
     ) {
         Column(
             modifier = Modifier
@@ -66,9 +70,10 @@ internal fun RealtimeProfitItemCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Image(
-                    imageVector = IconPack.Mod,
-                    contentDescription = "mod",
+                Icon(
+                    imageVector = Icons.Filled.Inventory2,
+                    contentDescription = null,
+                    tint = colors.primary,
                     modifier = Modifier.size(24.dp),
                 )
                 Spacer(Modifier.width(8.dp))
@@ -77,11 +82,11 @@ internal fun RealtimeProfitItemCard(
                         text = name,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
-                        color = colors.textColor
+                        color = primaryTextColor
                     )
                     Text(
                         text = iid,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.tabularNumbers(),
                         color = colors.onSurfaceVariant
                     )
                 }
@@ -97,14 +102,14 @@ internal fun RealtimeProfitItemCard(
                         ) {
                             Text(
                                 text = "${data.totalDiamonds}".maskIncome(isIncomeHidden),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
                                 fontWeight = FontWeight.SemiBold,
-                                color = colors.textColor
+                                color = primaryTextColor
                             )
                             Spacer(Modifier.width(4.dp))
                             Image(
                                 painter = painterResource(Res.drawable.ic_diamond),
-                                contentDescription = "diamond",
+                                contentDescription = null,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -116,14 +121,14 @@ internal fun RealtimeProfitItemCard(
                         ) {
                             Text(
                                 text = "${data.totalPoints}".maskIncome(isIncomeHidden),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodyMedium.tabularNumbers(),
                                 fontWeight = FontWeight.SemiBold,
-                                color = colors.textColor
+                                color = primaryTextColor
                             )
                             Spacer(Modifier.width(4.dp))
                             Image(
                                 painter = painterResource(Res.drawable.ic_emerald),
-                                contentDescription = "emerald",
+                                contentDescription = null,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -136,7 +141,7 @@ internal fun RealtimeProfitItemCard(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "共 ${data.count} 笔订单",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.tabularNumbers(),
                     color = colors.onSurfaceVariant
                 )
             }

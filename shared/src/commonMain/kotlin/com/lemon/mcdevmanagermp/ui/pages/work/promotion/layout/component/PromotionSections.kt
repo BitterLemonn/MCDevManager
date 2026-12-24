@@ -30,7 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -196,28 +196,20 @@ internal fun PromotionTopBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp)
-                .padding(start = 6.dp, end = 10.dp),
+                .height(64.dp)
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(bounded = false, radius = 20.dp),
-                        onClick = onBack
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
+            IconButton(onClick = onBack) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "返回",
-                    tint = colors.textColor,
+                    tint = colors.onSurface,
                     modifier = Modifier.size(24.dp)
                 )
             }
+
+            Spacer(Modifier.width(8.dp))
 
             Row(
                 modifier = Modifier.weight(1f),
@@ -226,9 +218,8 @@ internal fun PromotionTopBar(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.textColor,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -237,31 +228,25 @@ internal fun PromotionTopBar(
                         text = "修改中",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = colors.warning,
+                        color = colors.onWarningContainer,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(colors.warning.copy(alpha = 0.14f))
-                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .background(colors.warningContainer)
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
                         maxLines = 1
                     )
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .clickable(
-                        enabled = !isLoading,
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(bounded = false, radius = 19.dp),
-                        onClick = onRefresh
-                    ),
-                contentAlignment = Alignment.Center
+            Spacer(Modifier.width(12.dp))
+
+            IconButton(
+                onClick = onRefresh,
+                enabled = !isLoading,
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(17.dp),
+                        modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp,
                         color = colors.primary
                     )
@@ -270,7 +255,7 @@ internal fun PromotionTopBar(
                         imageVector = Icons.Filled.Refresh,
                         contentDescription = "刷新",
                         tint = colors.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
@@ -919,10 +904,10 @@ private fun PromotionDescriptionSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(MaterialTheme.shapes.medium)
                     .background(colors.surfaceContainerHighest)
-                    .padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 PromotionDescTab.entries.forEach { tab ->
                     val selected = selectedDescTab == tab
@@ -932,17 +917,17 @@ private fun PromotionDescriptionSection(
                         PromotionDescTab.UPDATE -> hasUpdate
                     }
                     val tabBg by animateColorAsState(
-                        targetValue = if (selected) colors.surfaceContainerHigh else Color.Transparent,
+                        targetValue = if (selected) colors.secondaryContainer else Color.Transparent,
                         animationSpec = tween(150),
                         label = "promo_desc_tab_bg"
                     )
-                    val tabFg = if (selected) colors.textColor else colors.onSurfaceVariant
+                    val tabFg = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant
 
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .height(32.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .height(36.dp)
+                            .clip(MaterialTheme.shapes.small)
                             .background(tabBg)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -955,7 +940,7 @@ private fun PromotionDescriptionSection(
                         if (filled) {
                             Box(
                                 modifier = Modifier
-                                    .size(5.dp)
+                                    .size(6.dp)
                                     .clip(CircleShape)
                                     .background(if (selected) colors.primary else colors.success)
                             )
@@ -1076,35 +1061,37 @@ private fun PromoImagePicker(
                     modifier = Modifier.fillMaxSize()
                 )
                 if (enabled) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(6.dp)
-                            .size(26.dp)
-                            .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.56f))
-                            .clickable(onClick = onRemove),
-                        contentAlignment = Alignment.Center
+                    IconButton(
+                        onClick = onRemove,
+                        modifier = Modifier.align(Alignment.TopEnd)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = "移除宣传图",
-                            modifier = Modifier.size(15.dp),
-                            tint = Color.White
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(colors.scrim.copy(alpha = 0.6f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "移除宣传图",
+                                modifier = Modifier.size(16.dp),
+                                tint = colors.inverseOnSurface
+                            )
+                        }
                     }
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(6.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color.Black.copy(alpha = 0.52f))
+                            .padding(8.dp)
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .background(colors.inverseSurface.copy(alpha = 0.82f))
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = "点击更换",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.White
+                            color = colors.inverseOnSurface
                         )
                     }
                 }

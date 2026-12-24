@@ -1,7 +1,8 @@
 package com.lemon.mcdevmanagermp.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,12 +14,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -36,12 +35,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 import kotlinx.coroutines.delay
 
@@ -107,7 +108,7 @@ fun ModSearchSelectField(
                 selected.forEach { opt ->
                     InputChip(
                         selected = false,
-                        onClick = {},
+                        onClick = { onRemove(opt) },
                         label = {
                             Text(
                                 text = opt.name.ifEmpty { opt.id },
@@ -120,9 +121,7 @@ fun ModSearchSelectField(
                                 imageVector = Icons.Filled.Close,
                                 contentDescription = "移除",
                                 tint = colors.onSurfaceVariant,
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .clickable(onClick = { onRemove(opt) })
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     )
@@ -144,71 +143,80 @@ fun ModSearchSelectField(
             placeholder = { Text(placeholder) },
             trailingIcon = if (isLoading || displayResults.isNotEmpty()) {
                 {
+                    val arrowRotation by animateFloatAsState(
+                        targetValue = if (menuOpen) 180f else 0f,
+                        animationSpec = AppMotion.standardFloatSpec(),
+                        label = "modSearchArrow",
+                    )
                     IconButton(onClick = { expanded = !expanded }) {
                         Icon(
-                            imageVector = if (menuOpen) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                            imageVector = Icons.Filled.KeyboardArrowDown,
                             contentDescription = if (menuOpen) "收起搜索结果" else "展开搜索结果",
-                            tint = colors.onSurfaceVariant
+                            tint = colors.onSurfaceVariant,
+                            modifier = Modifier.rotate(arrowRotation)
                         )
                     }
                 }
             } else null
         )
-        if (menuOpen) {
-            Spacer(Modifier.height(4.dp))
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 240.dp),
-                shape = RoundedCornerShape(8.dp),
-                color = colors.scheme.surface,
-                tonalElevation = 3.dp,
-                shadowElevation = 2.dp,
-                border = BorderStroke(1.dp, colors.outlineVariant)
-            ) {
-                if (isLoading) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            strokeWidth = 2.dp,
-                            color = colors.primary
-                        )
-                    }
-                } else {
-                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                        displayResults.forEach { res ->
-                            DropdownMenuItem(
-                                text = {
-                                    Column {
-                                        Text(
-                                            text = res.name,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = res.id,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = colors.onSurfaceVariant
-                                        )
-                                    }
-                                },
-                                onClick = {
-                                    onSelect(res)
-                                    if (!multiSelect) {
-                                        // 单选：清空筛选并关闭，便于看到已选 Chip
-                                        query = ""
-                                        expanded = false
-                                        focusManager.clearFocus()
-                                    }
-                                    // 多选：保持展开继续选（displayResults 已排除新选项）
-                                }
+        AnimatedVisibility(
+            visible = menuOpen,
+            enter = AppMotion.expandVerticallyTransition(),
+            exit = AppMotion.shrinkVerticallyTransition(),
+        ) {
+            Column {
+                Spacer(Modifier.height(4.dp))
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 240.dp),
+                    shape = MaterialTheme.shapes.small,
+                    color = colors.surfaceContainerLow,
+                    border = BorderStroke(1.dp, colors.outlineVariant)
+                ) {
+                    if (isLoading) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp,
+                                color = colors.primary
                             )
+                        }
+                    } else {
+                        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                            displayResults.forEach { res ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Column {
+                                            Text(
+                                                text = res.name,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = res.id,
+                                                style = MaterialTheme.typography.labelSmall.tabularNumbers(),
+                                                color = colors.onSurfaceVariant
+                                            )
+                                        }
+                                    },
+                                    onClick = {
+                                        onSelect(res)
+                                        if (!multiSelect) {
+                                            // 单选：清空筛选并关闭，便于看到已选 Chip
+                                            query = ""
+                                            expanded = false
+                                            focusManager.clearFocus()
+                                        }
+                                    }
+                                )
+                            }
                         }
                     }
                 }

@@ -1,5 +1,6 @@
 package com.lemon.mcdevmanagermp.ui.pages.mailbox.layout
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +33,7 @@ import com.lemon.mcdevmanagermp.ui.pages.mailbox.MailTypeFilter
 import com.lemon.mcdevmanagermp.ui.pages.mailbox.MailboxAction
 import com.lemon.mcdevmanagermp.ui.pages.mailbox.MailboxState
 import com.lemon.mcdevmanagermp.ui.pages.mailbox.MailboxTopBar
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 
 @Composable
@@ -41,22 +44,25 @@ internal fun ExpandedMailboxLayout(
     statusBarTop: Dp,
     navBarBottom: Dp
 ) {
-    Row(modifier = Modifier.fillMaxSize().padding(bottom = navBarBottom)) {
-        // 左侧列表栏
-        Column(modifier = Modifier.width(420.dp).fillMaxHeight()) {
-            MailboxTopBar(
-                onBack = onBack,
-                onRefresh = { onAction(MailboxAction.LoadData) },
-                onMarkAllRead = { onAction(MailboxAction.MarkAllRead) },
-                hasUnread = state.hasUnread,
-                isMarkingRead = state.isMarkingRead,
-                onDeleteRead = { onAction(MailboxAction.ShowDeleteReadConfirm) },
-                hasReadMails = state.hasReadMails,
-                isDeletingRead = state.isDeletingRead
-            )
+    val colors = LocalAppColors.current
+    Column(modifier = Modifier.fillMaxSize().padding(bottom = navBarBottom)) {
+        MailboxTopBar(
+            onBack = onBack,
+            onRefresh = { onAction(MailboxAction.LoadData) },
+            onMarkAllRead = { onAction(MailboxAction.MarkAllRead) },
+            hasUnread = state.hasUnread,
+            isMarkingRead = state.isMarkingRead,
+            onDeleteRead = { onAction(MailboxAction.ShowDeleteReadConfirm) },
+            hasReadMails = state.hasReadMails,
+            isDeletingRead = state.isDeletingRead
+        )
+
+        Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            // 左侧列表栏
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .width(420.dp)
+                    .fillMaxHeight()
                     .padding(horizontal = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -72,31 +78,44 @@ internal fun ExpandedMailboxLayout(
                     isLoadingMore = state.isLoadingMore,
                     onOpen = { onAction(MailboxAction.OpenMail(it)) },
                     onLoadMore = { onAction(MailboxAction.LoadMore) },
+                    selectedMailId = state.currentMailMeta?.id,
                     modifier = Modifier.fillMaxWidth().weight(1f)
                 )
             }
-        }
 
-        // 右侧详情栏
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .padding(16.dp)
-        ) {
-            DetailHeader(
-                hasContent = state.currentMailMeta != null,
-                onClose = { onAction(MailboxAction.CloseDetail) }
+            VerticalDivider(
+                modifier = Modifier.fillMaxHeight().padding(vertical = 8.dp),
+                thickness = 1.dp,
+                color = colors.outlineVariant,
             )
-            Spacer(Modifier.height(8.dp))
-            MailDetailCard(
-                state = state,
-                onAction = onAction,
+
+            // 右侧详情栏
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .weight(1f)
-                    .verticalScroll(rememberScrollState())
-            )
+                    .fillMaxHeight()
+                    .padding(16.dp)
+            ) {
+                DetailHeader(
+                    hasContent = state.currentMailMeta != null,
+                    onClose = { onAction(MailboxAction.CloseDetail) }
+                )
+                Spacer(Modifier.height(8.dp))
+                AnimatedContent(
+                    targetState = state.currentMailMeta?.id,
+                    transitionSpec = { AppMotion.fadeThrough() },
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    label = "mailbox_detail_pane",
+                ) {
+                    MailDetailCard(
+                        state = state,
+                        onAction = onAction,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                    )
+                }
+            }
         }
     }
 }

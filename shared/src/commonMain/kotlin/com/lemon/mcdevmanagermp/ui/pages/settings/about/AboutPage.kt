@@ -48,6 +48,7 @@ import androidx.compose.ui.window.Dialog
 import com.lemon.mcdevmanagermp.platform.AppUpdateManager
 import com.lemon.mcdevmanagermp.platform.FeaturePreferences
 import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBar
+import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBarHeight
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 import kotlinx.coroutines.delay
 import mcdevmanagermpr.shared.generated.resources.Res
@@ -153,7 +154,7 @@ internal fun AboutPage(
                 .verticalScroll(scrollState)
         ) {
             Spacer(Modifier.height(statusBarTop))
-            Spacer(Modifier.height(56.dp))
+            Spacer(Modifier.height(CollapsingTopBarHeight + 4.dp))
 
             Column(
                 modifier = Modifier

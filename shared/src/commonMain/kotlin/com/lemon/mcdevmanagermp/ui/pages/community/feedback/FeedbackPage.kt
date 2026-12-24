@@ -31,8 +31,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.NavigateBefore
-import androidx.compose.material.icons.automirrored.filled.NavigateNext
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.ContentCopy
@@ -93,6 +94,8 @@ import com.lemon.mcdevmanagermp.ui.pages.community.components.ReplyInputBar
 import com.lemon.mcdevmanagermp.ui.pages.community.feedback.layout.CompactFeedbackLayout
 import com.lemon.mcdevmanagermp.ui.pages.community.feedback.layout.ExpandedFeedbackLayout
 import com.lemon.mcdevmanagermp.ui.pages.community.feedback.layout.MediumFeedbackLayout
+import androidx.compose.animation.animateColorAsState
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 import com.lemon.mcdevmanagermp.utils.extension.toDateTimeString
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -546,16 +549,25 @@ internal fun FeedbackSummaryCard(
 
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
-    val cardColor = when {
-        isSelected -> colors.primaryContainer.copy(alpha = 0.42f)
-        isHovered -> colors.surfaceContainerHighest
-        else -> colors.surfaceContainerHigh
-    }
-    val borderStroke = when {
-        isSelected -> BorderStroke(1.5.dp, colors.primary)
-        isHovered -> BorderStroke(1.dp, colors.outlineVariant)
-        else -> BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.42f))
-    }
+    val cardColor by animateColorAsState(
+        targetValue = when {
+            isSelected -> colors.primaryContainer.copy(alpha = 0.42f)
+            isHovered -> colors.surfaceContainerHighest
+            else -> colors.surfaceContainerHigh
+        },
+        animationSpec = AppMotion.standardColorSpec(),
+        label = "feedbackCardBg",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            isSelected -> colors.primary
+            isHovered -> colors.outlineVariant
+            else -> colors.outlineVariant.copy(alpha = 0.42f)
+        },
+        animationSpec = AppMotion.standardColorSpec(),
+        label = "feedbackCardBorder",
+    )
+    val borderStroke = BorderStroke(if (isSelected) 1.5.dp else 1.dp, borderColor)
 
     Card(
         modifier = modifier
@@ -619,7 +631,7 @@ internal fun FeedbackSummaryCard(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
-                        imageVector = IconPack.Replied,
+                        imageVector = Icons.Filled.CheckCircle,
                         contentDescription = null,
                         tint = colors.onSecondaryContainer,
                         modifier = Modifier.padding(top = 1.dp).size(12.dp)
@@ -746,14 +758,14 @@ internal fun FeedbackDetailPanel(
                             }
                             IconButton(onClick = { onSelectPrev?.invoke() }, enabled = onSelectPrev != null) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                                     contentDescription = "上一条",
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
                             IconButton(onClick = { onSelectNext?.invoke() }, enabled = onSelectNext != null) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.NavigateNext,
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                     contentDescription = "下一条",
                                     modifier = Modifier.size(22.dp)
                                 )
@@ -803,7 +815,7 @@ internal fun FeedbackDetailPanel(
                                 modifier = Modifier.size(34.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.NavigateBefore,
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                                     contentDescription = "上一条",
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -814,7 +826,7 @@ internal fun FeedbackDetailPanel(
                                 modifier = Modifier.size(34.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.NavigateNext,
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                                     contentDescription = "下一条",
                                     modifier = Modifier.size(20.dp)
                                 )

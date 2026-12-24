@@ -5,6 +5,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -41,6 +44,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import com.lemon.mcdevmanagermp.ui.iconpack.Filter
 import com.lemon.mcdevmanagermp.ui.iconpack.IconPack
 import com.lemon.mcdevmanagermp.ui.iconpack.Star
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
@@ -132,15 +137,12 @@ fun ModernFilterBar(
                 },
                 trailingIcon = {
                     if (searchQuery.isNotBlank()) {
-                        IconButton(
-                            onClick = { onSearchChange("") },
-                            modifier = Modifier.size(20.dp)
-                        ) {
+                        IconButton(onClick = { onSearchChange("") }) {
                             Icon(
                                 imageVector = Icons.Filled.Close,
                                 contentDescription = "清除",
                                 tint = colors.onSurfaceVariant,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
@@ -170,7 +172,7 @@ fun ModernFilterBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = IconPack.Filter,
+                    imageVector = Icons.Filled.Tune,
                     contentDescription = null,
                     tint = if (hasActiveFilters) colors.primary else colors.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
@@ -216,30 +218,30 @@ fun ModernFilterBar(
                     if (hasActiveFilters) {
                         Surface(
                             onClick = onClearAll,
-                            shape = RoundedCornerShape(8.dp),
-                            color = colors.error.copy(alpha = 0.1f),
+                            shape = MaterialTheme.shapes.small,
+                            color = colors.errorContainer,
                         ) {
                             Text(
                                 text = "清除",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.error,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.onErrorContainer,
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
                         Spacer(Modifier.width(4.dp))
                     }
-                    IconButton(
-                        onClick = onToggleExpanded,
-                        modifier = Modifier.size(28.dp)
-                    ) {
+                    val arrowRotation by animateFloatAsState(
+                        targetValue = if (isExpanded) 180f else 0f,
+                        animationSpec = AppMotion.standardFloatSpec(),
+                        label = "filterExpandArrow",
+                    )
+                    IconButton(onClick = onToggleExpanded) {
                         Icon(
                             imageVector = Icons.Filled.KeyboardArrowDown,
                             contentDescription = if (isExpanded) "收起" else "展开更多筛选",
                             tint = colors.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp).rotate(
-                                if (isExpanded) 0f else 180f
-                            )
+                            modifier = Modifier.size(20.dp).rotate(arrowRotation)
                         )
                     }
                 }
@@ -403,7 +405,7 @@ fun StarChipGroup(
                     ) {
                         repeat(star) {
                             Icon(
-                                imageVector = IconPack.Star,
+                                imageVector = Icons.Filled.Star,
                                 contentDescription = null,
                                 tint = if (isSelected) starColor else starColor.copy(alpha = 0.5f),
                                 modifier = Modifier.size(12.dp)

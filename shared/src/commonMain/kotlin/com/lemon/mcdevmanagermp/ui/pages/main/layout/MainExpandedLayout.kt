@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
@@ -49,8 +51,6 @@ import com.lemon.mcdevmanagermp.ui.components.MailboxCard
 import com.lemon.mcdevmanagermp.ui.components.MultiLevelRankingCard
 import com.lemon.mcdevmanagermp.ui.components.ProfitCard
 import com.lemon.mcdevmanagermp.ui.components.ProfitSplitWidget
-import com.lemon.mcdevmanagermp.ui.iconpack.IconPack
-import com.lemon.mcdevmanagermp.ui.iconpack.Menu
 import com.lemon.mcdevmanagermp.ui.navigation.Route
 import com.lemon.mcdevmanagermp.ui.pages.analyze.AnalyzeTabContent
 import com.lemon.mcdevmanagermp.ui.pages.community.CommunityContent
@@ -59,6 +59,7 @@ import com.lemon.mcdevmanagermp.ui.pages.main.MainState
 import com.lemon.mcdevmanagermp.ui.pages.main.MainTab
 import com.lemon.mcdevmanagermp.ui.pages.settings.SettingsContent
 import com.lemon.mcdevmanagermp.ui.pages.work.WorkContent
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
 import com.lemon.mcdevmanagermp.utils.ProfitData
 
@@ -83,10 +84,7 @@ internal fun ExpandedLayout(
 
     val sidebarWidth by animateDpAsState(
         targetValue = if (isExpanded) ExpandedWidth else CollapsedWidth,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
+        animationSpec = AppMotion.spatialSpring(),
         label = "SidebarWidth"
     )
 
@@ -105,11 +103,11 @@ internal fun ExpandedLayout(
                     title = "MCDEV",
                     titleWeight = FontWeight.ExtraBold,
                     titleColor = colors.primary,
-                    icon = IconPack.Menu,
+                    icon = Icons.Filled.Menu,
                     expanded = isExpanded
                 ) { isExpanded = !isExpanded }
 
-                HorizontalDivider(color = colors.outline, thickness = 1.dp)
+                HorizontalDivider(color = colors.outlineVariant, thickness = 1.dp)
                 Spacer(Modifier.height(12.dp))
 
                 MainTab.entries.filter { it != MainTab.Settings }.forEachIndexed { index, tab ->
@@ -137,7 +135,7 @@ internal fun ExpandedLayout(
 
                 Spacer(Modifier.height(4.dp))
 
-                HorizontalDivider(color = colors.outline, thickness = 1.dp)
+                HorizontalDivider(color = colors.outlineVariant, thickness = 1.dp)
 
                 Spacer(Modifier.height(4.dp))
 
@@ -160,17 +158,11 @@ internal fun ExpandedLayout(
                 .weight(1f)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
-                .background(colors.background)
+                .background(colors.surface)
         ) {
             AnimatedContent(
                 targetState = state.selectedTab,
-                transitionSpec = {
-                    val direction = if (
-                        MainTab.entries.indexOf(targetState) > MainTab.entries.indexOf(initialState)
-                    ) 1 else -1
-                    (fadeIn(tween(300)) + slideInHorizontally(tween(300)) { direction * it })
-                        .togetherWith(fadeOut(tween(300)) + slideOutHorizontally(tween(300)) { -direction * it })
-                },
+                transitionSpec = { AppMotion.fadeThrough() },
                 label = "tab_content_expanded"
             ) { targetTab ->
                 when (targetTab) {
@@ -244,15 +236,14 @@ internal fun ExpandedHomeTabContent(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "Hi, ${userNickname ?: "开发者"}!",
+                    style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
-                    fontSize = MaterialTheme.typography.headlineMedium.fontSize,
                     color = colors.onPrimary,
-                    modifier = Modifier.padding(end = 4.dp)
                 )
                 IncomeVisibilityToggleButton(tint = colors.onPrimary)
             }
