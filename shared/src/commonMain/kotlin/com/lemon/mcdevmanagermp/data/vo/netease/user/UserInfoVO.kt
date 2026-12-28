@@ -25,7 +25,9 @@ data class UserInfoVO(
     val prerequisiteSwitch: Boolean,
     // 税费结算类型：individual_withhold(个人代扣代缴) / individual_owned(个人自备税票) / company_owned(公司自备税票)
     @SerialName("pay_type")
-    val payType: String? = null
+    val payType: String? = null,
+    @SerialName("user_id")
+    val userId: String = ""
 ) {
     /**
      * 是否为企业开发者。

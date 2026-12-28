@@ -284,7 +284,8 @@ data class ResourceDetailVO(
     @SerialName("guide_list") val guideList: List<JsonElement> = emptyList(),
     @SerialName("dyeing_relation") val dyeingRelation: JsonObject = JsonObject(emptyMap()),
     @SerialName("joint_activity_detail") val jointActivityDetail: JsonObject = JsonObject(emptyMap()),
-    @SerialName("lobby_sort_key") val lobbySortKey: JsonObject = JsonObject(emptyMap())
+    @SerialName("lobby_sort_key") val lobbySortKey: JsonObject = JsonObject(emptyMap()),
+    @SerialName("user_id") val userId: String? = null
 ) {
     /** 是否属于尚未首次提审的新作品（从未上架、从未过审且无历史提审时间） */
     fun isFirstTimeReviewCandidate(): Boolean {
