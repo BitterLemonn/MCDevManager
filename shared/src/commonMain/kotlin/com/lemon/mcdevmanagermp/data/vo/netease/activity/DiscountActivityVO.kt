@@ -39,8 +39,38 @@ data class DiscountActivityVO(
     @SerialName("activity_modules")
     val modules: List<DiscountActivityModuleVO> = emptyList(),
     @SerialName("activity_partition")
-    val partition: List<DiscountActivityPartitionVO> = emptyList()
-)
+    val partition: List<DiscountActivityPartitionVO> = emptyList(),
+    @SerialName("bundle_config")
+    val bundleConfig: DiscountBundleConfigVO? = null,
+    @SerialName("bundle_summary")
+    val bundleSummary: DiscountBundleSummaryVO? = null,
+    val bundles: List<DiscountBundleItemVO>? = null,
+    @SerialName("flashsale_config")
+    val flashsaleConfig: DiscountFlashSaleConfigVO? = null,
+    @SerialName("flashsale_summary")
+    val flashsaleSummary: DiscountFlashSaleSummaryVO? = null,
+    val flashsales: List<DiscountFlashSaleItemVO>? = null
+) {
+    /** 当前活动是否启用特惠节合辑板块 */
+    val hasBundleSection: Boolean
+        get() = bundleConfig != null && bundleSummary != null && bundles != null
+
+    /** 当前活动是否启用特惠节秒杀板块 */
+    val hasFlashSaleSection: Boolean
+        get() = flashsaleConfig != null && flashsaleSummary != null && flashsales != null
+
+    /** 展示用开始时间（Unix 秒）：特卖活动（activity_type == 1）于当日 10:00:00 开启 */
+    val displayBeginAt: Long
+        get() = if (beginAt <= 0) 0L else if (type == 1) beginAt.toLong() + 36_000L else beginAt.toLong()
+
+    /** 展示用结束时间（Unix 秒）：含当日 23:59:59 */
+    val displayEndAt: Long
+        get() = if (endAt > 0) endAt.toLong() - 1L else 0L
+
+    /** 展示用报名截止时间（Unix 秒）：含当日 23:59:59 */
+    val displayApplyEndAt: Long
+        get() = if (applyEndAt > 0) applyEndAt.toLong() - 1L else 0L
+}
 
 @Serializable
 data class DiscountActivityModuleVO(
@@ -58,10 +88,16 @@ data class DiscountActivityModuleVO(
     val moduleName: String = "",
     @SerialName("price_update_limit_day")
     val priceUpdateLimitDay: Int = 0,
+    @SerialName("price_update_min_rate")
+    val priceUpdateMinRate: Double = 0.0,
     @SerialName("rebate_discount_num")
     val rebateDiscountNum: Int = 0,
     @SerialName("rebate_max_num")
-    val rebateMaxNum: Int = 0
+    val rebateMaxNum: Int = 0,
+    @SerialName("min_item_first_online_time")
+    val minItemFirstOnlineTime: Long = 0,
+    @SerialName("max_item_first_online_time")
+    val maxItemFirstOnlineTime: Long = 0
 )
 
 @Serializable
@@ -74,6 +110,193 @@ data class DiscountActivityPartitionVO(
     val partitionName: String = "",
     @SerialName("partition_rule")
     val partitionRule: String = ""
+)
+
+// ==================== 特惠节合辑 ====================
+
+@Serializable
+data class DiscountBundleConfigVO(
+    val enabled: Boolean = false,
+    @SerialName("apply_begin_at")
+    val applyBeginAt: Long = 0,
+    @SerialName("apply_end_at")
+    val applyEndAt: Long = 0,
+    @SerialName("discount_min")
+    val discountMin: Int = 1,
+    @SerialName("discount_max")
+    val discountMax: Int = 99,
+    @SerialName("min_diamond")
+    val minDiamond: Int = 0,
+    @SerialName("pri_type_limit")
+    val priTypeLimit: List<Int> = emptyList(),
+    @SerialName("first_online_begin")
+    val firstOnlineBegin: Long = 0,
+    @SerialName("first_online_end")
+    val firstOnlineEnd: Long = 0,
+    @SerialName("title_suffix")
+    val titleSuffix: String = "",
+    val instruction: String = ""
+)
+
+@Serializable
+data class DiscountBundleSummaryVO(
+    @SerialName("status_label")
+    val statusLabel: String = "",
+    @SerialName("reviewing_count")
+    val reviewingCount: Int = 0,
+    @SerialName("approved_count")
+    val approvedCount: Int = 0,
+    @SerialName("remaining_quota")
+    val remainingQuota: Int = 0,
+    @SerialName("can_create")
+    val canCreate: Boolean = false,
+    val reason: String = ""
+)
+
+@Serializable
+data class DiscountBundleItemVO(
+    @SerialName("bundle_id")
+    val bundleId: String = "",
+    val title: String = "",
+    @SerialName("title_prefix")
+    val titlePrefix: String = "",
+    @SerialName("mod_count")
+    val modCount: Int = 0,
+    val discount: Int = 0,
+    @SerialName("original_price")
+    val originalPrice: Int? = null,
+    @SerialName("mod_discounted_total")
+    val modDiscountedTotal: Int? = null,
+    @SerialName("final_price")
+    val finalPrice: Int? = null,
+    val status: String = "",
+    @SerialName("status_label")
+    val statusLabel: String = "",
+    @SerialName("reject_reason")
+    val rejectReason: String = ""
+)
+
+@Serializable
+data class DiscountBundleDetailVO(
+    @SerialName("bundle_id")
+    val bundleId: String = "",
+    val status: String = "",
+    @SerialName("status_label")
+    val statusLabel: String = "",
+    val title: String = "",
+    @SerialName("title_prefix")
+    val titlePrefix: String = "",
+    val discount: Int = 0,
+    @SerialName("short_intro")
+    val shortIntro: String = "",
+    @SerialName("long_intro")
+    val longIntro: String = "",
+    val cover: String = "",
+    @SerialName("original_price")
+    val originalPrice: Int? = null,
+    @SerialName("mod_discounted_total")
+    val modDiscountedTotal: Int? = null,
+    @SerialName("final_price")
+    val finalPrice: Int? = null,
+    @SerialName("reject_reason")
+    val rejectReason: String = "",
+    val mods: List<DiscountBundleModVO> = emptyList()
+)
+
+@Serializable
+data class DiscountBundleModVO(
+    @SerialName("item_id")
+    val itemId: String = "",
+    @SerialName("item_name")
+    val itemName: String = "",
+    @SerialName("pri_type")
+    val priType: Int = 0,
+    val price: Int = 0,
+    @SerialName("ori_price")
+    val oriPrice: Int? = null,
+    @SerialName("first_online_time")
+    val firstOnlineTime: String = "",
+    @SerialName("mod_discount")
+    val modDiscount: Int? = null,
+    @SerialName("mod_discounted_price")
+    val modDiscountedPrice: Int? = null,
+    val status: String? = null,
+    @SerialName("status_label")
+    val statusLabel: String = ""
+)
+
+@Serializable
+data class DiscountBundleCandidatesVO(
+    val count: Int = 0,
+    val items: List<DiscountBundleModVO> = emptyList()
+)
+
+@Serializable
+data class DiscountBundlePricePreviewVO(
+    @SerialName("original_price")
+    val originalPrice: Int = 0,
+    @SerialName("mod_discounted_total")
+    val modDiscountedTotal: Int = 0,
+    @SerialName("final_price")
+    val finalPrice: Int = 0,
+    @SerialName("below_min_diamond")
+    val belowMinDiamond: Boolean = false
+)
+
+@Serializable
+data class DiscountBundleSaveResultVO(
+    @SerialName("bundle_id")
+    val bundleId: String = ""
+)
+
+// ==================== 特惠节秒杀 ====================
+
+@Serializable
+data class DiscountFlashSaleConfigVO(
+    val enabled: Boolean = false,
+    @SerialName("apply_begin_at")
+    val applyBeginAt: Long = 0,
+    @SerialName("apply_end_at")
+    val applyEndAt: Long = 0,
+    @SerialName("developer_quota")
+    val developerQuota: Int = 0,
+    val instruction: String = ""
+)
+
+@Serializable
+data class DiscountFlashSaleSummaryVO(
+    @SerialName("reviewing_count")
+    val reviewingCount: Int = 0,
+    @SerialName("approved_count")
+    val approvedCount: Int = 0,
+    @SerialName("remaining_quota")
+    val remainingQuota: Int = 0,
+    @SerialName("can_apply")
+    val canApply: Boolean = false,
+    val reason: String = ""
+)
+
+@Serializable
+data class DiscountFlashSaleItemVO(
+    @SerialName("flashsale_id")
+    val flashsaleId: String = "",
+    @SerialName("item_id")
+    val itemId: String = "",
+    @SerialName("item_name")
+    val itemName: String = "",
+    @SerialName("flashsale_price")
+    val flashsalePrice: Int = 100,
+    @SerialName("flashsale_num")
+    val flashsaleNum: Int = 0,
+    @SerialName("expect_date")
+    val expectDate: String = "",
+    @SerialName("sale_date")
+    val saleDate: String = "",
+    val status: String = "",
+    @SerialName("status_label")
+    val statusLabel: String = "",
+    @SerialName("reject_reason")
+    val rejectReason: String = ""
 )
 
 /**

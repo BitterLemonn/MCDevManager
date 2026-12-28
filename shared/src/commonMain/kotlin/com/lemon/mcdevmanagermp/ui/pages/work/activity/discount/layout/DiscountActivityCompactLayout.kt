@@ -1,89 +1,111 @@
 package com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.layout
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.lemon.mcdevmanagermp.ui.components.CollapsingTopBar
 import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.DiscountActivityAction
 import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.DiscountActivityState
-import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.layout.component.DiscountCandidateSection
-import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.layout.component.DiscountDescCard
+import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.DiscountPlayTab
+import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.layout.component.DiscountBundleWorkArea
 import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.layout.component.DiscountEmptyState
+import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.layout.component.DiscountFlashSaleWorkArea
 import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.layout.component.DiscountInfoHeader
-import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.layout.component.DiscountJoinedSection
 import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.layout.component.DiscountLoadingBox
-import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.layout.component.DiscountModuleSelector
-import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.layout.component.DiscountPartitionRulesCard
-import com.lemon.mcdevmanagermp.ui.theme.LocalAppColors
+import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.layout.component.DiscountPlayTabSwitch
+import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.layout.component.DiscountRulesAndPartitionsCard
+import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.layout.component.DiscountSingleWorkArea
+import com.lemon.mcdevmanagermp.ui.pages.work.activity.discount.layout.component.DiscountTopBar
+import com.lemon.mcdevmanagermp.ui.theme.AppMotion
 
 /**
- * 折扣特卖 - 紧凑布局（< 600dp，手机）。
- * 单列竖向滚动：活动信息 → 描述 → 分区规则 → 赛道 → 已参加 → 候选与参与表单。
+ * 折扣特卖 - 紧凑布局（< 600dp，手机）：
+ * 顶栏与多玩法分段切换固定顶部；主区单列竖向滚动，活动说明默认折叠。
  */
 @Composable
 internal fun DiscountActivityCompactLayout(
     state: DiscountActivityState,
     onAction: (DiscountActivityAction) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    navBarBottom: Dp
 ) {
-    val colors = LocalAppColors.current
     val scrollState = rememberScrollState()
-    val scrollAlpha = remember {
+    val collapseFraction by remember {
         derivedStateOf { (scrollState.value / 100f).coerceIn(0f, 1f) }
     }
     val activity = state.activity
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        CollapsingTopBar(
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(bottom = navBarBottom)
+    ) {
+        DiscountTopBar(
             title = "折扣特卖",
-            collapseFraction = scrollAlpha.value,
+            collapseFraction = collapseFraction,
+            isLoading = state.isLoading,
             onBack = onBack,
-            actions = {
-                IconButton(onClick = { onAction(DiscountActivityAction.Refresh) }) {
-                    Icon(
-                        imageVector = Icons.Filled.Refresh,
-                        contentDescription = "刷新",
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+            onRefresh = { onAction(DiscountActivityAction.Refresh) }
         )
 
+        if (activity != null && state.playTabs.size > 1) {
+            DiscountPlayTabSwitch(
+                state = state,
+                onSelect = { onAction(DiscountActivityAction.SelectPlayTab(it)) },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+        }
+
         when {
-            state.isLoading && activity == null -> DiscountLoadingBox(Modifier.fillMaxSize())
+            state.isLoading && activity == null -> DiscountLoadingBox(Modifier.weight(1f).fillMaxWidth())
             activity == null -> DiscountEmptyState(
                 onRefresh = { onAction(DiscountActivityAction.Refresh) },
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.weight(1f).fillMaxWidth()
             )
 
             else -> Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .weight(1f)
+                    .fillMaxWidth()
                     .verticalScroll(scrollState)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 DiscountInfoHeader(activity = activity)
-                DiscountDescCard(activity = activity)
-                DiscountPartitionRulesCard(activity = activity)
-                DiscountModuleSelector(state = state, onAction = onAction)
-                DiscountJoinedSection(state = state, onAction = onAction)
-                DiscountCandidateSection(state = state, onAction = onAction)
+                DiscountRulesAndPartitionsCard(
+                    activity = activity,
+                    initiallyExpanded = false
+                )
+
+                val tabOrder = state.playTabs
+                AnimatedContent(
+                    targetState = state.selectedPlayTab,
+                    transitionSpec = {
+                        val forward = tabOrder.indexOf(targetState) >= tabOrder.indexOf(initialState)
+                        AppMotion.sharedAxisX(forward = forward)
+                    },
+                    label = "discount_compact_play_tab"
+                ) { tab ->
+                    when (tab) {
+                        DiscountPlayTab.BUNDLE -> DiscountBundleWorkArea(state = state, onAction = onAction)
+                        DiscountPlayTab.FLASHSALE -> DiscountFlashSaleWorkArea(state = state, onAction = onAction)
+                        DiscountPlayTab.SINGLE -> DiscountSingleWorkArea(state = state, onAction = onAction)
+                    }
+                }
+
                 Spacer(Modifier.height(16.dp))
             }
         }

@@ -2,13 +2,19 @@ package com.lemon.mcdevmanagermp.domain.activity
 
 import com.lemon.mcdevmanagermp.data.common.NetworkState
 import com.lemon.mcdevmanagermp.data.dto.netease.activity.CancelJoinDiscountDTO
+import com.lemon.mcdevmanagermp.data.dto.netease.activity.DiscountBundlePricePreviewDTO
 import com.lemon.mcdevmanagermp.data.dto.netease.activity.JoinActivityDTO
 import com.lemon.mcdevmanagermp.data.dto.netease.activity.JoinDiscountDTO
+import com.lemon.mcdevmanagermp.data.dto.netease.activity.SaveDiscountBundleDTO
+import com.lemon.mcdevmanagermp.data.dto.netease.activity.SaveDiscountFlashSaleDTO
 import com.lemon.mcdevmanagermp.data.vo.netease.activity.ActivityCandidatesItemVO
 import com.lemon.mcdevmanagermp.data.vo.netease.activity.ActivityItemVO
 import com.lemon.mcdevmanagermp.data.vo.netease.activity.ActivityReviewItemVO
 import com.lemon.mcdevmanagermp.data.vo.netease.activity.ActivityReviewModuleVO
 import com.lemon.mcdevmanagermp.data.vo.netease.activity.DiscountActivityVO
+import com.lemon.mcdevmanagermp.data.vo.netease.activity.DiscountBundleDetailVO
+import com.lemon.mcdevmanagermp.data.vo.netease.activity.DiscountBundleModVO
+import com.lemon.mcdevmanagermp.data.vo.netease.activity.DiscountBundlePricePreviewVO
 import com.lemon.mcdevmanagermp.data.vo.netease.activity.DiscountCandidatesItemVO
 import com.lemon.mcdevmanagermp.data.vo.netease.activity.DiscountItemVO
 
@@ -109,14 +115,30 @@ class ActivityUseCase(
 
     suspend fun loadDiscountModuleData(
         activityId: String,
-        moduleId: String
+        moduleId: String,
+        start: Int = 0,
+        span: Int = 50,
+        fuzzyKey: String? = null
     ): DiscountModuleDataResult {
-        val candidatesResult = activityRepository.getDiscountCandidates(activityId, moduleId)
+        val candidatesResult = activityRepository.getDiscountCandidates(
+            activityId = activityId,
+            moduleId = moduleId,
+            start = start,
+            span = span,
+            fuzzyKey = fuzzyKey
+        )
         val joinedResult = activityRepository.getDiscountJoinedItems(moduleId)
 
         val candidates = when (candidatesResult) {
             is NetworkState.Success -> candidatesResult.data?.items ?: emptyList()
             is NetworkState.Error -> emptyList()
+        }
+        val candidateCount = when (candidatesResult) {
+            is NetworkState.Success -> {
+                val vo = candidatesResult.data
+                if (vo != null && vo.count > 0) vo.count else candidates.size
+            }
+            is NetworkState.Error -> 0
         }
         val joinedItems = when (joinedResult) {
             is NetworkState.Success -> joinedResult.data?.items ?: emptyList()
@@ -131,9 +153,146 @@ class ActivityUseCase(
 
         return DiscountModuleDataResult(
             candidates = candidates,
+            candidateCount = candidateCount,
             joinedItems = joinedItems,
             error = error
         )
+    }
+
+    suspend fun loadDiscountCandidatesPage(
+        activityId: String,
+        moduleId: String,
+        start: Int,
+        span: Int,
+        fuzzyKey: String?
+    ): DiscountCandidatesPageResult {
+        return when (val result = activityRepository.getDiscountCandidates(
+            activityId = activityId,
+            moduleId = moduleId,
+            start = start,
+            span = span,
+            fuzzyKey = fuzzyKey
+        )) {
+            is NetworkState.Success -> {
+                val items = result.data?.items ?: emptyList()
+                val count = result.data?.count?.takeIf { it > 0 } ?: items.size
+                DiscountCandidatesPageResult(items = items, totalCount = count, error = null)
+            }
+            is NetworkState.Error -> DiscountCandidatesPageResult(
+                items = emptyList(),
+                totalCount = 0,
+                error = result.msg
+            )
+        }
+    }
+
+    suspend fun loadDiscountBundleDetail(bundleId: String): Pair<DiscountBundleDetailVO?, String?> {
+        return when (val result = activityRepository.getDiscountBundleDetail(bundleId)) {
+            is NetworkState.Success -> result.data to null
+            is NetworkState.Error -> null to result.msg
+        }
+    }
+
+    suspend fun loadDiscountBundleCandidates(
+        start: Int,
+        span: Int,
+        bundleId: String?,
+        fuzzyKey: String?
+    ): DiscountBundleCandidatesPageResult {
+        return when (val result = activityRepository.getDiscountBundleCandidates(
+            start = start,
+            span = span,
+            bundleId = bundleId,
+            fuzzyKey = fuzzyKey
+        )) {
+            is NetworkState.Success -> {
+                val items = result.data?.items ?: emptyList()
+                val count = result.data?.count?.takeIf { it > 0 } ?: items.size
+                DiscountBundleCandidatesPageResult(items = items, totalCount = count, error = null)
+            }
+            is NetworkState.Error -> DiscountBundleCandidatesPageResult(
+                items = emptyList(),
+                totalCount = 0,
+                error = result.msg
+            )
+        }
+    }
+
+    suspend fun previewDiscountBundlePrice(
+        mods: List<String>,
+        discount: Int
+    ): Pair<DiscountBundlePricePreviewVO?, String?> {
+        return when (val result = activityRepository.previewDiscountBundlePrice(
+            DiscountBundlePricePreviewDTO(mods = mods, discount = discount)
+        )) {
+            is NetworkState.Success -> result.data to null
+            is NetworkState.Error -> null to result.msg
+        }
+    }
+
+    suspend fun saveDiscountBundle(
+        bundleId: String?,
+        payload: SaveDiscountBundleDTO
+    ): Pair<String?, String?> {
+        val result = if (bundleId.isNullOrBlank()) {
+            activityRepository.createDiscountBundle(payload)
+        } else {
+            activityRepository.updateDiscountBundle(bundleId, payload)
+        }
+        return when (result) {
+            is NetworkState.Success -> (bundleId?.takeIf { it.isNotBlank() } ?: result.data?.bundleId) to null
+            is NetworkState.Error -> null to result.msg
+        }
+    }
+
+    suspend fun submitDiscountBundle(bundleId: String): String? {
+        return when (val result = activityRepository.submitDiscountBundle(bundleId)) {
+            is NetworkState.Success -> null
+            is NetworkState.Error -> result.msg
+        }
+    }
+
+    suspend fun withdrawDiscountBundle(bundleId: String): String? {
+        return when (val result = activityRepository.withdrawDiscountBundle(bundleId)) {
+            is NetworkState.Success -> null
+            is NetworkState.Error -> result.msg
+        }
+    }
+
+    suspend fun deleteDiscountBundle(bundleId: String): String? {
+        return when (val result = activityRepository.deleteDiscountBundle(bundleId)) {
+            is NetworkState.Success -> null
+            is NetworkState.Error -> result.msg
+        }
+    }
+
+    suspend fun saveDiscountFlashSale(
+        flashsaleId: String?,
+        itemId: String,
+        flashsaleNum: Int,
+        expectDate: String
+    ): String? {
+        val dto = SaveDiscountFlashSaleDTO(
+            itemId = itemId,
+            flashsaleNum = flashsaleNum,
+            expectDate = expectDate
+        )
+        val result = if (flashsaleId.isNullOrBlank()) {
+            activityRepository.createDiscountFlashSale(dto)
+        } else {
+            activityRepository.updateDiscountFlashSale(flashsaleId, dto)
+        }
+        return when (result) {
+            is NetworkState.Success -> null
+            is NetworkState.Error -> result.msg
+        }
+    }
+
+    suspend fun withdrawDiscountFlashSale(flashsaleId: String): String? {
+        return when (val result = activityRepository.withdrawDiscountFlashSale(flashsaleId)) {
+            is NetworkState.Success -> null
+            is NetworkState.Error -> result.msg
+        }
     }
 
     suspend fun joinDiscount(
@@ -188,6 +347,19 @@ data class DiscountActivityResult(
 
 data class DiscountModuleDataResult(
     val candidates: List<DiscountCandidatesItemVO>,
+    val candidateCount: Int = candidates.size,
     val joinedItems: List<DiscountItemVO>,
+    val error: String?
+)
+
+data class DiscountCandidatesPageResult(
+    val items: List<DiscountCandidatesItemVO>,
+    val totalCount: Int,
+    val error: String?
+)
+
+data class DiscountBundleCandidatesPageResult(
+    val items: List<DiscountBundleModVO>,
+    val totalCount: Int,
     val error: String?
 )

@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class DiscountCandidatesVO(
+    val count: Int = 0,
     val items: List<DiscountCandidatesItemVO> = emptyList()
 )
 
